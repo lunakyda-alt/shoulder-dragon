@@ -65,8 +65,6 @@ public final class Hud {
     private static final ArrayDeque<Long> RIGHT_CLICKS = new ArrayDeque<>();
     private static boolean wasLeft;
     private static boolean wasRight;
-    private static float shownHealth = 1f;
-    private static LivingEntity shownTarget;
 
     public static void register() {
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (context, tickCounter) -> {
@@ -297,21 +295,19 @@ public final class Hud {
 
         String name = hidden ? "???" : target == null ? client.player.getName().getString()
                 : target.getName().getString();
-        float max = target == null ? 20f : Math.max(1f, target.getMaxHealth());
         float health = target == null ? 2f : target.getHealth() + target.getAbsorptionAmount();
-        float part = hidden ? 1f : MathHelper.clamp(health / max, 0f, 1f);
-        if (target != shownTarget) shownHealth = part;
-        shownTarget = target;
-        shownHealth = MathHelper.lerp(0.12f, shownHealth, part);
         String number = hidden ? "?" : String.valueOf((int) Math.ceil(health));
 
         List<ItemStack> items = new ArrayList<>();
         LivingEntity wearer = target == null ? client.player : target;
+        int armorCount = 0;
         if (!hidden) {
             for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                     EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND, EquipmentSlot.MAINHAND}) {
                 ItemStack stack = wearer.getEquippedStack(slot);
-                if (!stack.isEmpty()) items.add(stack);
+                if (stack.isEmpty()) continue;
+                items.add(stack);
+                if (slot.isArmorSlot()) armorCount++;
             }
         }
 
@@ -336,10 +332,15 @@ public final class Hud {
         int numberWidth = Fonts.boldWidth(number);
         Fonts.drawBold(context, number, b.x + w - 20 - numberWidth, b.y + 6, alpha | 0xFF4A55);
         Ui.icon(context, Ui.HEART, b.x + w - 17, b.y + 4, 11, 2.2f, alpha | 0xFF4A55);
-        for (int i = 0; i < items.size(); i++) item(context, items.get(i), b.x + 40 + i * 14, b.y + 18, 0.8f);
-        Ui.round(context, b.x + 41, b.y + 34, w - 47, 2, 1, 0x40FFFFFF);
-        Ui.round(context, b.x + 41, b.y + 34, Math.max(1, Math.round((w - 47) * shownHealth)), 2, 1,
-                Shapes.alpha(accent, hidden ? 0.4f : 1f));
+        // как на образце: броня под ником, то, что в руках, у правого края
+        int armorX = b.x + 40, handX = b.x + w - 17;
+        for (int i = items.size() - 1; i >= 0; i--) {
+            if (i >= armorCount) {
+                item(context, items.get(i), handX, b.y + 21, 0.8f);
+                handX -= 13;
+            }
+        }
+        for (int i = 0; i < armorCount; i++) item(context, items.get(i), armorX + i * 13, b.y + 21, 0.8f);
         return b;
     }
 

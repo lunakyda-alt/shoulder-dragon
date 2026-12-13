@@ -62,7 +62,7 @@ public final class Nametags {
         Ui.round(context, left, y - 7, width, 14, 4, friend ? 0xB0164A28 : 0xA8101012);
         Fonts.draw(context, shown, left + 6, y - 4, 0xFFFFFFFF);
         if (!full) return;
-        Fonts.drawBold(context, health, left + 14 + nameWidth, y - 4, 0xFFFF6B6B);
+        Fonts.drawBold(context, health, left + 14 + nameWidth, y - 4, 0xFFFFFFFF);
 
         List<ItemStack> items = new ArrayList<>();
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.OFFHAND, EquipmentSlot.HEAD,
