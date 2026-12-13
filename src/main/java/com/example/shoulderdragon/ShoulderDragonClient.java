@@ -8,19 +8,29 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class ShoulderDragonClient implements ClientModInitializer {
     public static final String MOD_ID = "shoulderdragon";
 
+    private static KeyBinding happyKey;
+
+    public static Text happyKeyName() {
+        return happyKey.getBoundKeyLocalizedText();
+    }
+
     @Override
     public void onInitializeClient() {
         DragonConfig.load();
 
+        KeyBinding.Category category = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
         KeyBinding openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.shoulderdragon.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J,
-                KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))));
+                category));
+        happyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.shoulderdragon.happy", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenu.wasPressed()) {
@@ -28,6 +38,10 @@ public class ShoulderDragonClient implements ClientModInitializer {
                     client.setScreen(new DragonScreen());
                 }
             }
+            while (happyKey.wasPressed()) {
+                if (client.player != null) DragonState.makeHappy(client.player);
+            }
+            DragonState.tick(client);
         });
 
         // Дракончик на плече и на голове (рисуется вместе с игроком)
@@ -37,7 +51,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
             }
         });
 
-        // Летающий дракончик (рисуется в мире, виден и от первого лица)
+        // Летающие дракончики и имя (рисуются в мире, видны и от первого лица)
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(FlyingDragonRenderer::render);
     }
 }
