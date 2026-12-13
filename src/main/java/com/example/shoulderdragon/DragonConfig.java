@@ -50,6 +50,28 @@ public class DragonConfig {
     public boolean breath = true;
     public boolean sounds = true;
 
+    // остальные визуальные функции
+    public boolean chinaHat = false;
+    public boolean crosshair = false;
+    public CrosshairStyle crosshairStyle = CrosshairStyle.CROSS;
+    public int crosshairSize = 5;
+    public boolean blockOverlay = false;
+    public boolean blockFill = true;
+    public boolean hitBubble = false;
+    public boolean jumpCircles = false;
+    public boolean fullBright = false;
+    public boolean infoHud = false;
+    public int accent = 9;
+
+    public enum CrosshairStyle { CROSS, DOT, CIRCLE }
+
+    public static final int[] ACCENTS = {0xFF8FB0FF, 0xFFFF8FBF, 0xFFC08BFF, 0xFFFFE066, 0xFFFFB04D,
+            0xFFFF8540, 0xFF55D8FF, 0xFF5CE8B8, 0xFF70F58C, 0xFFFF6B78};
+
+    public int accentColor() {
+        return ACCENTS[Math.floorMod(accent, ACCENTS.length)];
+    }
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static DragonConfig instance = new DragonConfig();
 
@@ -73,6 +95,8 @@ public class DragonConfig {
             if (c.hat == null) c.hat = Hat.NONE;
             if (c.neck == null) c.neck = Neck.NONE;
             if (c.name == null) c.name = "";
+            if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
+            c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));
             c.size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, c.size));
             instance = c;
         } catch (IOException | RuntimeException e) {

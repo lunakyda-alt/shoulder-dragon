@@ -2,10 +2,14 @@
   "schemaVersion": 1,
   "id": "shoulderdragon",
   "version": "${version}",
-  "name": "Shoulder Dragon",
-  "description": "Маленький дракончик Края на плече, голове или в полёте. Меню на J.",
+  "name": "Dragon Visuals",
+  "description": "Визуальный мод: дракончик, шляпа, прицел, эффекты. Меню на J.",
   "environment": "client",
-  "entrypoints": { "client": ["com.example.shoulderdragon.ShoulderDragonClient"] },
+  "entrypoints": {
+    "client": [
+      "com.example.shoulderdragon.ShoulderDragonClient"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "1.21.11",

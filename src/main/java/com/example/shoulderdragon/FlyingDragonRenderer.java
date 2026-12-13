@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -34,11 +33,7 @@ public class FlyingDragonRenderer {
         Vec3d camera = context.worldState().cameraRenderState.pos;
         MatrixStack matrices = context.matrices();
         VertexConsumerProvider consumers = context.consumers();
-        DragonDraw.Sink sink = (model, pose, stack, light, color) -> {
-            model.setAngles(pose);
-            model.getRootPart().render(stack, consumers.getBuffer(model.layer()), light,
-                    OverlayTexture.DEFAULT_UV, color);
-        };
+        DragonDraw.Sink sink = (stack, layer, geometry) -> geometry.accept(stack.peek(), consumers.getBuffer(layer));
 
         int count = config.twoDragons ? 2 : 1;
         for (int index = 0; index < count; index++) {
@@ -49,7 +44,8 @@ public class FlyingDragonRenderer {
                 float heading = DragonPositions.orbitAngle(time, index) * MathHelper.DEGREES_PER_RADIAN;
                 float look = MathHelper.clamp(MathHelper.wrapDegrees(player.headYaw - heading), -60f, 60f);
                 float pitch = MathHelper.clamp(player.getPitch(tickDelta), -40f, 40f);
-                DragonModel.Pose pose = new DragonModel.Pose(time, true, false, DragonState.isHappy(),
+                // крылья раскрываются постепенно во время взлёта
+                DragonMesh.Pose pose = new DragonMesh.Pose(time, flight, false, DragonState.isHappy(),
                         look * MathHelper.RADIANS_PER_DEGREE, pitch * MathHelper.RADIANS_PER_DEGREE);
 
                 matrices.push();

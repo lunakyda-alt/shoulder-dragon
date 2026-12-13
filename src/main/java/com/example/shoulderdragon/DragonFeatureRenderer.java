@@ -1,13 +1,11 @@
 package com.example.shoulderdragon;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -32,9 +30,8 @@ public class DragonFeatureRenderer extends FeatureRenderer<PlayerEntityRenderSta
         // летающих и взлетающих рисует FlyingDragonRenderer; здесь полёт нужен только для меню
         if (!preview && DragonState.flight(client.getRenderTickCounter().getTickProgress(false)) > 0f) return;
 
-        DragonDraw.Sink sink = (model, pose, stack, partLight, color) -> queue.submitModel(
-                model, pose, stack, model.layer(), partLight, OverlayTexture.DEFAULT_UV, color,
-                (Sprite) null, state.outlineColor, null);
+        DragonDraw.Sink sink = (stack, layer, geometry) ->
+                queue.submitCustom(stack, layer, geometry::accept);
         float time = state.age;
         int count = config.twoDragons ? 2 : 1;
 
@@ -66,7 +63,7 @@ public class DragonFeatureRenderer extends FeatureRenderer<PlayerEntityRenderSta
                 }
                 matrices.translate(x / 16f, y / 16f, -config.offsetForward / 16f);
             }
-            DragonModel.Pose pose = new DragonModel.Pose(time, flying, !preview && DragonState.isSleeping(),
+            DragonMesh.Pose pose = new DragonMesh.Pose(time, flying ? 1f : 0f, !preview && DragonState.isSleeping(),
                     DragonState.isHappy(), lookYaw, lookPitch);
             DragonDraw.draw(matrices, sink, index, pose, light);
             matrices.pop();

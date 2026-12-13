@@ -1,6 +1,9 @@
 package com.example.shoulderdragon;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.ActionResult;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
@@ -42,16 +45,28 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 if (client.player != null) DragonState.makeHappy(client.player);
             }
             DragonState.tick(client);
+            WorldVisuals.tick(client);
         });
 
         // Дракончик на плече и на голове (рисуется вместе с игроком)
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerEntityRenderer<?> playerRenderer) {
                 helper.register(new DragonFeatureRenderer(playerRenderer));
+                helper.register(new ChinaHatRenderer(playerRenderer));
             }
         });
 
         // Летающие дракончики и имя (рисуются в мире, видны и от первого лица)
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(FlyingDragonRenderer::render);
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(WorldVisuals::render);
+        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(WorldVisuals::blockOutline);
+
+        Hud.register();
+
+        // пузырь в месте удара: только картинка, сам удар не меняется
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient() && player == MinecraftClient.getInstance().player) WorldVisuals.hit(entity);
+            return ActionResult.PASS;
+        });
     }
 }

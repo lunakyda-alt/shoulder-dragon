@@ -1,139 +1,377 @@
 package com.example.shoulderdragon;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
+/** Меню визуального мода: категории слева, цвет темы и поиск сверху, карточки функций. */
 public class DragonScreen extends Screen {
-    private static final int PANEL_W = 310;
-    private static final int PANEL_H = 230;
-    private static final int COLUMN_W = 170;
-    private static final int ROW = 21;
+    private static final int CARD_H = 28;
+    private static final int GAP = 5;
+    private static final int ROW_H = 22;
 
-    private static int tab = 0;
-    private int row;
+    private static final String[][] ICONS = {
+            {"....#....", "...###...", "..#.#.#..", ".########", "#########", "....#....", "...#.#...", "..#...#..", "........."},
+            {"..#####..", ".#..#..#.", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#####..", ".........", "........."},
+            {"#########", "#.......#", "#.##....#", "#.......#", "#....##.#", "#########", "...###...", "..#####..", "........."},
+    };
+
+    /** Настройка на странице функции. slider == null: кнопка с вариантами. */
+    private record Option(String key, Supplier<Text> value, Runnable click, Slider slider) {}
+
+    private record Slider(int min, int max, IntSupplier get, IntConsumer set) {}
+
+    private record Module(String key, int category, BooleanSupplier on, Runnable toggle, List<Option> options) {}
+
+    private final List<Module> modules = new ArrayList<>();
+    private static int category = 0;
+    private Module opened;
+    private Option dragging;
+    private int scroll;
+    private int optionScroll;
+    private TextFieldWidget search;
+    private TextFieldWidget name;
+    private String query = "";
 
     public DragonScreen() {
         super(Text.translatable("screen.shoulderdragon.title"));
+        buildModules();
     }
 
-    private int left() { return (width - PANEL_W) / 2; }
-    private int top() { return (height - PANEL_H) / 2; }
-    private int column() { return left() + 130; }
-    private int nextY() { return top() + 46 + ROW * row++; }
+    // ---------- содержимое ----------
 
     private static Text tr(String key, Object... args) {
         return Text.translatable("screen.shoulderdragon." + key, args);
     }
 
-    private static Text value(String group, Enum<?> value) {
-        return tr(group + "." + value.name().toLowerCase(Locale.ROOT));
+    private static <E extends Enum<E>> Option choice(String key, String group, Supplier<E> get, Consumer<E> set) {
+        return new Option(key,
+                () -> tr(group + "." + get.get().name().toLowerCase(Locale.ROOT)),
+                () -> {
+                    E[] all = get.get().getDeclaringClass().getEnumConstants();
+                    set.accept(all[(get.get().ordinal() + 1) % all.length]);
+                }, null);
     }
 
-    private static <E extends Enum<E>> E next(E value) {
-        E[] all = value.getDeclaringClass().getEnumConstants();
-        return all[(value.ordinal() + 1) % all.length];
+    private static Option flag(String key, BooleanSupplier get, Consumer<Boolean> set) {
+        return new Option(key, () -> Text.translatable(get.getAsBoolean() ? "options.on" : "options.off"),
+                () -> set.accept(!get.getAsBoolean()), null);
+    }
+
+    private static Option slider(String key, int min, int max, IntSupplier get, IntConsumer set) {
+        return new Option(key, () -> Text.literal(String.valueOf(get.getAsInt())), () -> { },
+                new Slider(min, max, get, set));
+    }
+
+    private void module(String key, int cat, BooleanSupplier on, Consumer<Boolean> set, Option... options) {
+        modules.add(new Module(key, cat, on, () -> set.accept(!on.getAsBoolean()), List.of(options)));
+    }
+
+    private void buildModules() {
+        DragonConfig c = DragonConfig.get();
+        module("dragon", 0, () -> c.enabled, v -> c.enabled = v,
+                choice("color", "color", () -> c.color, v -> c.color = v),
+                choice("eyes", "eyes", () -> c.eyes, v -> c.eyes = v),
+                choice("hat", "hat", () -> c.hat, v -> c.hat = v),
+                choice("neck", "neck", () -> c.neck, v -> c.neck = v),
+                flag("glasses", () -> c.glasses, v -> c.glasses = v),
+                choice("place", "place", () -> c.place, v -> c.place = v),
+                new Option("side", () -> tr(c.leftShoulder ? "side.left" : "side.right"),
+                        () -> c.leftShoulder = !c.leftShoulder, null),
+                slider("size", 50, 200, () -> Math.round(c.size * 100), v -> c.size = v / 100f),
+                slider("up", -4, 8, () -> c.offsetUp, v -> c.offsetUp = v),
+                slider("out", -4, 4, () -> c.offsetOut, v -> c.offsetOut = v),
+                slider("forward", -4, 4, () -> c.offsetForward, v -> c.offsetForward = v),
+                flag("two", () -> c.twoDragons, v -> c.twoDragons = v),
+                choice("color2", "color", () -> c.secondColor, v -> c.secondColor = v),
+                flag("autofly", () -> c.autoFly, v -> c.autoFly = v),
+                flag("sleep", () -> c.sleep, v -> c.sleep = v),
+                flag("particles", () -> c.particles, v -> c.particles = v),
+                flag("breath", () -> c.breath, v -> c.breath = v),
+                flag("sounds", () -> c.sounds, v -> c.sounds = v));
+        module("chinahat", 0, () -> c.chinaHat, v -> c.chinaHat = v);
+        module("blockoverlay", 1, () -> c.blockOverlay, v -> c.blockOverlay = v,
+                flag("blockfill", () -> c.blockFill, v -> c.blockFill = v));
+        module("hitbubble", 1, () -> c.hitBubble, v -> c.hitBubble = v);
+        module("jumpcircles", 1, () -> c.jumpCircles, v -> c.jumpCircles = v);
+        module("fullbright", 1, () -> c.fullBright, v -> c.fullBright = v);
+        module("crosshair", 2, () -> c.crosshair, v -> c.crosshair = v,
+                choice("style", "style", () -> c.crosshairStyle, v -> c.crosshairStyle = v),
+                slider("crosshairsize", 2, 12, () -> c.crosshairSize, v -> c.crosshairSize = v));
+        module("infohud", 2, () -> c.infoHud, v -> c.infoHud = v);
+    }
+
+    // ---------- размеры ----------
+
+    private int panelW() { return Math.min(440, width - 8); }
+    private int panelH() { return Math.min(264, height - 8); }
+    private int left() { return (width - panelW()) / 2; }
+    private int top() { return (height - panelH()) / 2; }
+    private int contentX() { return left() + 44; }
+    private int contentY() { return top() + 34; }
+    private int contentW() { return panelW() - 52; }
+    private int contentH() { return panelH() - 40; }
+    private int cardW() { return (contentW() - GAP) / 2; }
+    private int previewW() { return 92; }
+    private int optionW() { return contentW() - previewW() - GAP; }
+    private int accentX(int i) { return left() + panelW() - 12 - (DragonConfig.ACCENTS.length - 1 - i) * 17 - 6; }
+
+    private List<Module> visible() {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        return modules.stream().filter(m -> q.isEmpty()
+                ? m.category() == category
+                : tr("module." + m.key()).getString().toLowerCase(Locale.ROOT).contains(q)).toList();
     }
 
     @Override
     protected void init() {
+        // поиск занимает место, которое осталось левее кружков цвета
+        int searchW = Math.max(40, accentX(0) - contentX() - 22);
+        search = new TextFieldWidget(textRenderer, contentX() + 16, top() + 14, searchW - 18, 12, tr("search"));
+        search.setDrawsBackground(false);
+        search.setMaxLength(24);
+        search.setText(query);
+        search.setPlaceholder(tr("search"));
+        search.setChangedListener(text -> {
+            query = text;
+            scroll = 0;
+            if (!text.isEmpty()) opened = null;
+        });
+        addDrawableChild(search);
+
         DragonConfig c = DragonConfig.get();
-        String[] tabs = {"look", "place", "effects"};
-        for (int i = 0; i < tabs.length; i++) {
-            int index = i;
-            ButtonWidget button = addDrawableChild(ButtonWidget.builder(tr("tab." + tabs[i]), b -> {
-                tab = index;
-                clearAndInit();
-            }).dimensions(column() + i * 58, top() + 22, 54, 18).build());
-            button.active = tab != i;
-        }
-
-        row = 0;
-        if (tab == 0) {
-            cycle(() -> tr("color", value("color", c.color)), () -> c.color = next(c.color));
-            cycle(() -> tr("eyes", value("eyes", c.eyes)), () -> c.eyes = next(c.eyes));
-            cycle(() -> tr("hat", value("hat", c.hat)), () -> c.hat = next(c.hat));
-            cycle(() -> tr("neck", value("neck", c.neck)), () -> c.neck = next(c.neck));
-            toggle("glasses", () -> c.glasses, () -> c.glasses = !c.glasses);
-            toggle("two", () -> c.twoDragons, () -> c.twoDragons = !c.twoDragons);
-            cycle(() -> tr("color2", value("color", c.secondColor)), () -> c.secondColor = next(c.secondColor));
-            TextFieldWidget name = new TextFieldWidget(textRenderer, column(), nextY(), COLUMN_W, 18, tr("name"));
-            name.setMaxLength(24);
-            name.setText(c.name);
-            name.setPlaceholder(tr("name"));
-            name.setChangedListener(text -> c.name = text);
-            addDrawableChild(name);
-        } else if (tab == 1) {
-            toggle("enabled", () -> c.enabled, () -> c.enabled = !c.enabled);
-            cycle(() -> tr("place", value("place", c.place)), () -> c.place = next(c.place));
-            cycle(() -> tr("side", tr(c.leftShoulder ? "side.left" : "side.right")),
-                    () -> c.leftShoulder = !c.leftShoulder);
-            slider("size", 50, 200, Math.round(c.size * 100), v -> c.size = v / 100f);
-            slider("up", -4, 8, c.offsetUp, v -> c.offsetUp = v);
-            slider("out", -4, 4, c.offsetOut, v -> c.offsetOut = v);
-            slider("forward", -4, 4, c.offsetForward, v -> c.offsetForward = v);
-        } else {
-            toggle("autofly", () -> c.autoFly, () -> c.autoFly = !c.autoFly);
-            toggle("sleep", () -> c.sleep, () -> c.sleep = !c.sleep);
-            toggle("particles", () -> c.particles, () -> c.particles = !c.particles);
-            toggle("breath", () -> c.breath, () -> c.breath = !c.breath);
-            toggle("sounds", () -> c.sounds, () -> c.sounds = !c.sounds);
-        }
-
-        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"), b -> close())
-                .dimensions(left() + 10, top() + PANEL_H - 28, 110, 20).build());
+        name = new TextFieldWidget(textRenderer, 0, 0, 100, 12, tr("name"));
+        name.setDrawsBackground(false);
+        name.setMaxLength(24);
+        name.setText(c.name);
+        name.setPlaceholder(tr("name"));
+        name.setChangedListener(text -> c.name = text);
+        addDrawableChild(name);
     }
 
-    private void cycle(Supplier<Text> label, Runnable change) {
-        addDrawableChild(ButtonWidget.builder(label.get(), b -> {
-            change.run();
-            b.setMessage(label.get());
-        }).dimensions(column(), nextY(), COLUMN_W, 20).build());
-    }
-
-    private void toggle(String key, BooleanSupplier get, Runnable change) {
-        cycle(() -> tr(key, Text.translatable(get.getAsBoolean() ? "options.on" : "options.off")), change);
-    }
-
-    private void slider(String key, int min, int max, int current, IntConsumer set) {
-        Consumer<IntSlider> add = this::addDrawableChild;
-        add.accept(new IntSlider(column(), nextY(), key, min, max, current, set));
-    }
-
-    @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.renderBackground(context, mouseX, mouseY, delta);
-        int x = left();
-        int y = top();
-        context.fill(x, y, x + PANEL_W, y + PANEL_H, 0xE0140A1E);
-        context.drawStrokedRectangle(x, y, PANEL_W, PANEL_H, 0xFF9B4DCA);
-        context.fill(x + 10, y + 22, x + 120, y + 196, 0x60000000);
-    }
+    // ---------- рисование ----------
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        DragonConfig config = DragonConfig.get();
+        int accent = config.accentColor();
+        int x = left(), y = top();
+
+        Ui.round(context, x - 1, y - 1, panelW() + 2, panelH() + 2, 13, Shapes.alpha(accent, 0.25f));
+        Ui.round(context, x, y, panelW(), panelH(), 12, 0xF4231619);
+
+        // значок мода и категории
+        Ui.icon(context, ICONS[0], x + 17, y + 11, accent);
+        context.fill(x + 9, y + 28, x + 35, y + 29, 0x40FFFFFF);
+        for (int i = 0; i < 3; i++) {
+            int by = y + 36 + i * 34;
+            boolean active = category == i && query.isEmpty();
+            Ui.round(context, x + 8, by, 28, 28, 8, active ? Shapes.alpha(accent, 0.55f) : 0x22FF8090);
+            Ui.icon(context, ICONS[i], x + 18, by + 10, active ? 0xFFFFFFFF : accent);
+        }
+
+        // поиск и цвета темы
+        int searchW = Math.max(40, accentX(0) - contentX() - 22);
+        Ui.round(context, contentX(), y + 9, searchW, 18, 6, 0x30FFFFFF);
+        Ui.circle(context, contentX() + 8, y + 17, 3, 0x90FFFFFF);
+        Ui.circle(context, contentX() + 8, y + 17, 2, 0xFF332529);
+        for (int i = 0; i < DragonConfig.ACCENTS.length; i++) {
+            if (i == config.accent) Ui.circle(context, accentX(i), y + 18, 8, Shapes.alpha(DragonConfig.ACCENTS[i], 0.45f));
+            Ui.circle(context, accentX(i), y + 18, 5, DragonConfig.ACCENTS[i]);
+        }
+
+        name.visible = opened != null && opened.key().equals("dragon");
+        if (opened == null) {
+            cards(context, mouseX, mouseY, accent);
+        } else {
+            settings(context, mouseX, mouseY, delta, accent);
+        }
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top() + 8, 0xFFE79CFF);
-        if (tab == 2) {
-            context.drawCenteredTextWithShadow(textRenderer,
-                    tr("happy_hint", ShoulderDragonClient.happyKeyName()), column() + COLUMN_W / 2,
-                    top() + 46 + ROW * 5 + 8, 0xFFB9A6C8);
+    }
+
+    private void cards(DrawContext context, int mouseX, int mouseY, int accent) {
+        List<Module> list = visible();
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, (list.size() + 1) / 2 * (CARD_H + GAP) - GAP - contentH())));
+        context.enableScissor(contentX(), contentY(), contentX() + contentW(), contentY() + contentH());
+        for (int i = 0; i < list.size(); i++) {
+            Module m = list.get(i);
+            int cx = contentX() + (i % 2) * (cardW() + GAP);
+            int cy = contentY() + (i / 2) * (CARD_H + GAP) - scroll;
+            boolean hover = inside(mouseX, mouseY, cx, cy, cardW(), CARD_H);
+            Ui.round(context, cx, cy, cardW(), CARD_H, 8, hover ? 0xFF3A252A : 0xFF301E22);
+            context.drawText(textRenderer, tr("module." + m.key()), cx + 10, cy + 10, 0xFFE8DADD, false);
+            if (!m.options().isEmpty()) {
+                // три точки: открыть настройки
+                for (int d = 0; d < 3; d++) Ui.circle(context, cx + cardW() - 46, cy + 9 + d * 5, 1.4f, 0xFFB89AA0);
+            }
+            toggle(context, cx + cardW() - 34, cy + 8, m.on().getAsBoolean(), accent);
         }
+        context.disableScissor();
+    }
+
+    private void toggle(DrawContext context, int x, int y, boolean on, int accent) {
+        if (on) Ui.round(context, x - 2, y - 2, 28, 16, 8, Shapes.alpha(accent, 0.3f));
+        Ui.round(context, x, y, 24, 12, 6, on ? accent : 0xFF4A383D);
+        Ui.circle(context, on ? x + 18 : x + 6, y + 6, 5, on ? 0xFFE8E4F0 : 0xFF9A868B);
+    }
+
+    private void settings(DrawContext context, int mouseX, int mouseY, float delta, int accent) {
+        int x = contentX(), y = contentY(), w = optionW();
+        Ui.round(context, x, y, w, 18, 6, Shapes.alpha(accent, 0.35f));
+        context.drawText(textRenderer, "<", x + 8, y + 5, 0xFFFFFFFF, false);
+        context.drawText(textRenderer, tr("module." + opened.key()), x + 20, y + 5, 0xFFFFFFFF, false);
+
+        boolean dragon = opened.key().equals("dragon");
+        int listY = y + 22;
+        int listH = contentH() - 22 - (dragon ? 22 : 0);
+        optionScroll = Math.max(0, Math.min(optionScroll, Math.max(0, opened.options().size() * ROW_H - listH)));
+        context.enableScissor(x, listY, x + w, listY + listH);
+        int row = listY - optionScroll;
+        for (Option o : opened.options()) {
+            Ui.round(context, x, row, w, ROW_H - 3, 6, 0xFF301E22);
+            context.drawText(textRenderer, tr("option." + o.key()), x + 8, row + 6, 0xFFE8DADD, false);
+            if (o.slider() == null) {
+                Text value = o.value().get();
+                int vw = textRenderer.getWidth(value) + 14;
+                Ui.round(context, x + w - vw - 4, row + 3, vw, 13, 6, Shapes.alpha(accent, 0.45f));
+                context.drawText(textRenderer, value, x + w - vw + 3, row + 6, 0xFFFFFFFF, false);
+            } else {
+                Slider s = o.slider();
+                int bx = x + w - 92;
+                float part = (s.get().getAsInt() - s.min()) / (float) (s.max() - s.min());
+                context.drawText(textRenderer, o.value().get(), bx - 22, row + 6, 0xFFB89AA0, false);
+                Ui.round(context, bx, row + 7, 84, 5, 2, 0xFF4A383D);
+                Ui.round(context, bx, row + 7, Math.max(5, Math.round(84 * part)), 5, 2, accent);
+                Ui.circle(context, bx + Math.round(84 * part), row + 9, 5, 0xFFF0EAF2);
+            }
+            row += ROW_H;
+        }
+        context.disableScissor();
+
+        if (dragon) {
+            int ny = y + contentH() - 18;
+            Ui.round(context, x, ny, w, 18, 6, 0x30FFFFFF);
+            name.setPosition(x + 8, ny + 5);
+            name.setWidth(w - 16);
+        }
+
+        int px = x + w + GAP;
+        Ui.round(context, px, y, previewW(), contentH(), 8, 0x50000000);
         if (client != null && client.player != null) {
-            int x = left() + 10;
-            int y = top() + 22;
-            InventoryScreen.drawEntity(context, x, y, x + 110, y + 174, 56, 0.0625f, mouseX, mouseY, client.player);
+            InventoryScreen.drawEntity(context, px, y, px + previewW(), y + contentH(),
+                    Math.min(58, contentH() / 3), 0.0625f, mouseX, mouseY, client.player);
         }
+    }
+
+    // ---------- управление ----------
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mx = click.x(), my = click.y();
+        DragonConfig config = DragonConfig.get();
+
+        for (int i = 0; i < 3; i++) {
+            if (inside(mx, my, left() + 8, top() + 36 + i * 34, 28, 28)) {
+                category = i;
+                opened = null;
+                scroll = 0;
+                search.setText("");
+                return true;
+            }
+        }
+        for (int i = 0; i < DragonConfig.ACCENTS.length; i++) {
+            if (inside(mx, my, accentX(i) - 8, top() + 10, 16, 16)) {
+                config.accent = i;
+                return true;
+            }
+        }
+        if (inside(mx, my, contentX(), contentY(), contentW(), contentH())) {
+            if (opened == null) {
+                List<Module> list = visible();
+                for (int i = 0; i < list.size(); i++) {
+                    Module m = list.get(i);
+                    int cx = contentX() + (i % 2) * (cardW() + GAP);
+                    int cy = contentY() + (i / 2) * (CARD_H + GAP) - scroll;
+                    if (!inside(mx, my, cx, cy, cardW(), CARD_H)) continue;
+                    boolean onDots = !m.options().isEmpty() && mx >= cx + cardW() - 54 && mx < cx + cardW() - 38;
+                    if (!m.options().isEmpty() && (onDots || click.button() == 1)) {
+                        opened = m;
+                        optionScroll = 0;
+                    } else {
+                        m.toggle().run();
+                    }
+                    return true;
+                }
+            } else {
+                if (inside(mx, my, contentX(), contentY(), optionW(), 18)) {
+                    opened = null;
+                    return true;
+                }
+                int listY = contentY() + 22;
+                int listH = contentH() - 22 - (opened.key().equals("dragon") ? 22 : 0);
+                if (inside(mx, my, contentX(), listY, optionW(), listH)) {
+                    int index = (int) (my - listY + optionScroll) / ROW_H;
+                    if (index >= 0 && index < opened.options().size()) {
+                        Option o = opened.options().get(index);
+                        if (o.slider() == null) {
+                            o.click().run();
+                        } else {
+                            dragging = o;
+                            drag(mx);
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseClicked(click, doubled);
+    }
+
+    private void drag(double mouseX) {
+        Slider s = dragging.slider();
+        double part = Math.max(0, Math.min(1, (mouseX - (contentX() + optionW() - 92)) / 84.0));
+        s.set().accept((int) Math.round(s.min() + part * (s.max() - s.min())));
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (dragging != null) {
+            drag(click.x());
+            return true;
+        }
+        return super.mouseDragged(click, offsetX, offsetY);
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        dragging = null;
+        return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        if (opened == null) {
+            scroll -= (int) (vertical * 18);
+        } else {
+            optionScroll -= (int) (vertical * 18);
+        }
+        return true;
     }
 
     @Override
@@ -144,36 +382,5 @@ public class DragonScreen extends Screen {
     @Override
     public void removed() {
         DragonConfig.save();
-    }
-
-    private static class IntSlider extends SliderWidget {
-        private final String key;
-        private final int min;
-        private final int max;
-        private final IntConsumer set;
-
-        IntSlider(int x, int y, String key, int min, int max, int current, IntConsumer set) {
-            super(x, y, COLUMN_W, 20, Text.empty(), (current - min) / (double) (max - min));
-            this.key = key;
-            this.min = min;
-            this.max = max;
-            this.set = set;
-            updateMessage();
-        }
-
-        private int number() {
-            return (int) Math.round(min + value * (max - min));
-        }
-
-        @Override
-        protected void updateMessage() {
-            // родительский конструктор может вызвать это до того, как поля заполнены
-            if (key != null) setMessage(tr(key, number()));
-        }
-
-        @Override
-        protected void applyValue() {
-            set.accept(number());
-        }
     }
 }

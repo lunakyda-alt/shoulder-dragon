@@ -1,55 +1,57 @@
 package com.example.shoulderdragon;
 
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
-/** Общая отрисовка одного дракончика со всеми слоями. */
+import java.util.function.BiConsumer;
+
+/** Переносит модель DragonMesh в игру. */
 public final class DragonDraw {
     private static final int FULL_BRIGHT = 0xF000F0;
+    private static final float BASE_SCALE = 0.65f;
+    private static final Identifier SCALES =
+            Identifier.of(ShoulderDragonClient.MOD_ID, "textures/entity/scales.png");
 
+    /** Куда рисовать: в очередь игрока или сразу в мир. */
     @FunctionalInterface
     public interface Sink {
-        void draw(DragonModel model, DragonModel.Pose pose, MatrixStack matrices, int light, int color);
+        void draw(MatrixStack matrices, RenderLayer layer, BiConsumer<MatrixStack.Entry, VertexConsumer> geometry);
     }
 
-    public static void draw(MatrixStack matrices, Sink sink, int index, DragonModel.Pose pose, int light) {
+    public static void draw(MatrixStack matrices, Sink sink, int index, DragonMesh.Pose pose, int light) {
         DragonConfig config = DragonConfig.get();
         matrices.push();
-        matrices.scale(config.size, config.size, config.size);
+        float size = config.size * BASE_SCALE;
+        matrices.scale(size, size, size);
         if (pose.happy()) {
             // радуется: подпрыгивает и крутится
             float t = DragonState.happyProgress(pose.time());
-            matrices.translate(0f, -MathHelper.sin(t * MathHelper.PI) * 4f / 16f, 0f);
+            matrices.translate(0f, -MathHelper.sin(t * MathHelper.PI) * 5f / 16f, 0f);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 720f));
         }
-        if (pose.sleeping()) matrices.translate(0f, 2f / 16f, 0f);
 
         DragonConfig.BodyColor body = index == 0 ? config.color : config.secondColor;
         int color = body == DragonConfig.BodyColor.RAINBOW
                 ? 0xFF000000 | MathHelper.hsvToRgb((pose.time() * 0.01f + index * 0.5f) % 1f, 0.65f, 1f)
                 : body.argb;
-        layer(sink, DragonModel.Kind.BODY, pose, matrices, light, color);
-        if (!pose.sleeping()) {
-            layer(sink, DragonModel.Kind.EYES, pose, matrices, FULL_BRIGHT, config.eyes.argb);
-        }
-        switch (config.hat) {
-            case CAP -> layer(sink, DragonModel.Kind.CAP, pose, matrices, light, -1);
-            case CROWN -> layer(sink, DragonModel.Kind.CROWN, pose, matrices, light, -1);
-            case SANTA -> layer(sink, DragonModel.Kind.SANTA, pose, matrices, light, -1);
-            case NONE -> { }
-        }
-        switch (config.neck) {
-            case COLLAR -> layer(sink, DragonModel.Kind.COLLAR, pose, matrices, light, -1);
-            case SCARF -> layer(sink, DragonModel.Kind.SCARF, pose, matrices, light, -1);
-            case NONE -> { }
-        }
-        if (config.glasses) layer(sink, DragonModel.Kind.GLASSES, pose, matrices, light, -1);
-        matrices.pop();
-    }
+        DragonMesh.Style style = new DragonMesh.Style(color, config.eyes.argb, config.hat.ordinal(),
+                config.neck.ordinal(), config.glasses);
 
-    private static void layer(Sink sink, DragonModel.Kind kind, DragonModel.Pose pose,
-                              MatrixStack matrices, int light, int color) {
-        sink.draw(DragonModel.get(kind), pose, matrices, light, color);
+        // в модели ось y смотрит вверх, а в Minecraft здесь вниз, поэтому y меняет знак
+        sink.draw(matrices, RenderLayers.entityCutoutNoCull(SCALES), (entry, buffer) ->
+                DragonMesh.build((x, y, z, nx, ny, nz, u, v, argb, glow) ->
+                        buffer.vertex(entry, x / 16f, -y / 16f, z / 16f)
+                                .color(argb)
+                                .texture(u, v)
+                                .overlay(OverlayTexture.DEFAULT_UV)
+                                .light(glow ? FULL_BRIGHT : light)
+                                .normal(entry, nx, -ny, nz), pose, style));
+        matrices.pop();
     }
 }
