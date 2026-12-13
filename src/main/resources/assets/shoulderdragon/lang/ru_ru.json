@@ -1,6 +1,6 @@
 {
   "key.shoulderdragon.menu": "Меню дракончика",
-  "category.shoulderdragon": "Дракончик на плече",
+  "key.category.shoulderdragon.main": "Дракончик на плече",
   "screen.shoulderdragon.title": "Косметика: дракончик",
   "screen.shoulderdragon.enabled": "Дракончик: %s",
   "screen.shoulderdragon.place": "Где: %s",

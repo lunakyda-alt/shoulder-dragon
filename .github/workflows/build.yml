@@ -12,5 +12,5 @@ jobs:
       - run: chmod +x gradlew && ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
-          name: shoulder-dragon-mod
+          name: shoulder-dragon-mod-1.21.11
           path: build/libs/*.jar

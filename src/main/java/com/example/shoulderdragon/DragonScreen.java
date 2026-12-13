@@ -73,14 +73,14 @@ public class DragonScreen extends Screen {
         int x = left();
         int y = top();
         context.fill(x, y, x + PANEL_W, y + PANEL_H, 0xE0140A1E);
-        context.drawBorder(x, y, PANEL_W, PANEL_H, 0xFF9B4DCA);
+        context.drawStrokedRectangle(x, y, PANEL_W, PANEL_H, 0xFF9B4DCA);
         context.fill(x + 10, y + 28, x + 120, y + 178, 0x60000000);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top() + 10, 0xE79CFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top() + 10, 0xFFE79CFF);
         if (client != null && client.player != null) {
             int x = left() + 10;
             int y = top() + 28;

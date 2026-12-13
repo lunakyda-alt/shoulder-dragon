@@ -1,49 +1,46 @@
 package com.example.shoulderdragon;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
-public class DragonFeatureRenderer
-        extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
+public class DragonFeatureRenderer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
 
-    public DragonFeatureRenderer(
-            FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context) {
+    public DragonFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
         super(context);
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, int light,
-                       AbstractClientPlayerEntity player, float limbAngle, float limbDistance,
-                       float tickDelta, float animationProgress, float headYaw, float headPitch) {
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
+                       PlayerEntityRenderState state, float limbAngle, float limbDistance) {
         DragonConfig config = DragonConfig.get();
         MinecraftClient client = MinecraftClient.getInstance();
         // только свой дракончик
-        if (!config.enabled || player != client.player || player.isInvisible()) return;
+        if (!config.enabled || client.player == null || state.id != client.player.getId() || state.invisible) return;
 
-        // в мире полёт рисует FlyingDragonRenderer, здесь полёт нужен только для превью в меню
+        // в мире полёт рисует FlyingDragonRenderer, здесь полёт нужен только для меню
         boolean flying = config.place == DragonConfig.Place.FLY;
         if (flying && !(client.currentScreen instanceof DragonScreen)) return;
 
-        float time = player.age + tickDelta;
+        float time = state.age;
         matrices.push();
         // единицы ниже: пиксели модели игрока (1/16 блока)
         if (config.place == DragonConfig.Place.SHOULDER) {
-            getContextModel().body.rotate(matrices);
+            getContextModel().body.applyTransform(matrices);
             float x = config.leftShoulder ? 6f : -6f;
-            boolean armor = !player.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
-            matrices.translate(x / 16f, (armor ? -1f : 0f) / 16f, 0);
+            boolean armor = !state.equippedChestStack.isEmpty();
+            matrices.translate(x / 16f, (armor ? -1f : 0f) / 16f, 0f);
         } else if (config.place == DragonConfig.Place.HEAD) {
-            getContextModel().head.rotate(matrices);
-            boolean helmet = !player.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
-            matrices.translate(0, (helmet ? -9f : -8f) / 16f, 0);
+            getContextModel().head.applyTransform(matrices);
+            boolean helmet = !state.equippedHeadStack.isEmpty();
+            matrices.translate(0f, (helmet ? -9f : -8f) / 16f, 0f);
         } else {
             float angle = time * 0.08f;
             matrices.translate(MathHelper.cos(angle) * 14f / 16f,
@@ -52,7 +49,9 @@ public class DragonFeatureRenderer
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f - angle * MathHelper.DEGREES_PER_RADIAN));
         }
         matrices.scale(config.size, config.size, config.size);
-        DragonModel.get().render(matrices, consumers, light, time, flying);
+        DragonModel model = DragonModel.get();
+        queue.submitModel(model, new DragonModel.Pose(time, flying), matrices, model.layer(),
+                light, OverlayTexture.DEFAULT_UV, state.outlineColor, null);
         matrices.pop();
     }
 }
