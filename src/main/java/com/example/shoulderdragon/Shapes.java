@@ -16,6 +16,26 @@ public final class Shapes {
         return RenderLayers.entityTranslucent(WHITE);
     }
 
+    public static RenderLayer layer(String texture) {
+        return RenderLayers.entityTranslucent(
+                Identifier.of(ShoulderDragonClient.MOD_ID, "textures/entity/" + texture + ".png"));
+    }
+
+    /** Вершина с текстурой и обычным освещением мира. */
+    public static void textured(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z,
+                                float u, float v, int color, int light) {
+        buffer.vertex(entry, x, y, z).color(color).texture(u, v).overlay(OverlayTexture.DEFAULT_UV)
+                .light(light).normal(entry, 0f, 1f, 0f);
+    }
+
+    /** Квадратик, повёрнутый к камере (матрица уже повёрнута). */
+    public static void sprite(VertexConsumer buffer, MatrixStack.Entry entry, float half, int color) {
+        textured(buffer, entry, -half, -half, 0, 0, 1, color, 0xF000F0);
+        textured(buffer, entry, half, -half, 0, 1, 1, color, 0xF000F0);
+        textured(buffer, entry, half, half, 0, 1, 0, color, 0xF000F0);
+        textured(buffer, entry, -half, half, 0, 0, 0, color, 0xF000F0);
+    }
+
     public static void vertex(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z, int color) {
         buffer.vertex(entry, x, y, z).color(color).texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV)
                 .light(0xF000F0).normal(entry, 0f, 1f, 0f);

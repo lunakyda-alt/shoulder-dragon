@@ -33,9 +33,11 @@ public class DragonFeatureRenderer extends FeatureRenderer<PlayerEntityRenderSta
         DragonDraw.Sink sink = (stack, layer, geometry) ->
                 queue.submitCustom(stack, layer, geometry::accept);
         float time = state.age;
+        // во время анимации убийства первый дракончик занят и на плече его нет
+        int firstIndex = !preview && KillEffects.dragonBusy() ? 1 : 0;
         int count = config.twoDragons ? 2 : 1;
 
-        for (int index = 0; index < count; index++) {
+        for (int index = firstIndex; index < count; index++) {
             matrices.push();
             float lookYaw = 0;
             float lookPitch = 0;
@@ -64,7 +66,7 @@ public class DragonFeatureRenderer extends FeatureRenderer<PlayerEntityRenderSta
                 matrices.translate(x / 16f, y / 16f, -config.offsetForward / 16f);
             }
             DragonMesh.Pose pose = new DragonMesh.Pose(time, flying ? 1f : 0f, !preview && DragonState.isSleeping(),
-                    DragonState.isHappy(), lookYaw, lookPitch);
+                    DragonState.mood(), lookYaw, lookPitch);
             DragonDraw.draw(matrices, sink, index, pose, light);
             matrices.pop();
         }

@@ -23,13 +23,8 @@ public class DragonScreen extends Screen {
     private static final int GAP = 5;
     private static final int ROW_H = 22;
 
-    static final String[] LOGO = {"....#....", "...###...", "..#.#.#..", ".########", "#########", "....#....", "...#.#...", "..#...#..", "........."};
-
-    private static final String[][] ICONS = {
-            LOGO,
-            {"..#####..", ".#..#..#.", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#####..", ".........", "........."},
-            {"#########", "#.......#", "#.##....#", "#.......#", "#....##.#", "#########", "...###...", "..#####..", "........."},
-    };
+    private static final float[][] ICONS = {Ui.SPARKLE, Ui.MOUNTAIN, Ui.SCREEN, Ui.SHIELD};
+    private static final int CATEGORIES = 4;
 
     /** Настройка на странице функции. slider == null: кнопка с вариантами. */
     private record Option(String key, Supplier<Text> value, Runnable click, Slider slider) {}
@@ -47,6 +42,9 @@ public class DragonScreen extends Screen {
     private int optionScroll;
     private TextInput search;
     private TextInput name;
+    private TextInput phrase;
+    private TextInput clan;
+    private Module dropdown;
     private String query = "";
 
     public DragonScreen() {
@@ -59,6 +57,8 @@ public class DragonScreen extends Screen {
         });
         DragonConfig c = DragonConfig.get();
         name = new TextInput(Fonts.tr("name"), c.name, text -> c.name = text);
+        phrase = new TextInput(Fonts.tr("phrase_hint"), c.customPhrase, text -> c.customPhrase = text);
+        clan = new TextInput(Fonts.tr("clan_hint"), c.clanTag, text -> c.clanTag = text);
     }
 
     // ---------- содержимое ----------
@@ -114,7 +114,20 @@ public class DragonScreen extends Screen {
                 flag("sounds", () -> c.sounds, v -> c.sounds = v));
         module("chinahat", 0, () -> c.chinaHat, v -> c.chinaHat = v);
         module("targetesp", 1, () -> c.targetEsp, v -> c.targetEsp = v,
-                choice("espmode", "espmode", () -> c.espMode, v -> c.espMode = v));
+                choice("espmode", "espmode", () -> c.marker, v -> c.marker = v));
+        module("ambience", 1, () -> c.ambience, v -> c.ambience = v);
+        module("emotes", 0, () -> c.phrases, v -> c.phrases = v,
+                choice("emote", "emote", () -> c.emote, v -> c.emote = v),
+                flag("phrases", () -> c.phrases, v -> c.phrases = v));
+        module("cooldowns", 0, () -> c.cooldowns, v -> c.cooldowns = v);
+        module("killeffect", 0, () -> c.killEffect != DragonConfig.KillEffect.OFF,
+                v -> c.killEffect = v ? DragonConfig.KillEffect.DRAGON : DragonConfig.KillEffect.OFF,
+                choice("killmode", "killmode", () -> c.killEffect, v -> c.killEffect = v));
+        module("nametags", 2, () -> c.nametags, v -> c.nametags = v);
+        module("nofriend", 3, () -> c.noFriendDamage, v -> c.noFriendDamage = v,
+                flag("team", () -> c.protectTeam, v -> c.protectTeam = v),
+                new Option("friends", () -> Fonts.regular(String.valueOf(c.friends.size())), () -> { }, null),
+                new Option("clearfriends", () -> Fonts.regular("x"), c.friends::clear, null));
         module("blockoverlay", 1, () -> c.blockOverlay, v -> c.blockOverlay = v,
                 flag("blockfill", () -> c.blockFill, v -> c.blockFill = v));
         module("hitbubble", 1, () -> c.hitBubble, v -> c.hitBubble = v);
@@ -169,13 +182,13 @@ public class DragonScreen extends Screen {
         Ui.round(context, x, y, panelW(), panelH(), 12, 0xF4231619);
 
         // значок мода и категории
-        Ui.icon(context, ICONS[0], x + 17, y + 11, accent);
+        Ui.icon(context, Ui.WING, x + 12, y + 6, 20, 1.3f, accent);
         context.fill(x + 9, y + 28, x + 35, y + 29, 0x40FFFFFF);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < CATEGORIES; i++) {
             int by = y + 36 + i * 34;
             boolean active = category == i && query.isEmpty();
             Ui.round(context, x + 8, by, 28, 28, 8, active ? Shapes.alpha(accent, 0.55f) : 0x22FF8090);
-            Ui.icon(context, ICONS[i], x + 18, by + 10, active ? 0xFFFFFFFF : accent);
+            Ui.icon(context, ICONS[i], x + 14, by + 6, 16, 1.4f, active ? 0xFFFFFFFF : accent);
         }
 
         // поиск и цвета темы
@@ -207,7 +220,7 @@ public class DragonScreen extends Screen {
             boolean hover = inside(mouseX, mouseY, cx, cy, cardW(), CARD_H);
             Ui.round(context, cx, cy, cardW(), CARD_H, 8, hover ? 0xFF3A252A : 0xFF301E22);
             Fonts.draw(context, Fonts.tr("module." + m.key()), cx + 10, cy + 10, 0xFFE8DADD);
-            if (!m.options().isEmpty()) {
+            if (!m.options().isEmpty() || m.key().equals("ambience")) {
                 // три точки: открыть настройки
                 for (int d = 0; d < 3; d++) Ui.circle(context, cx + cardW() - 46, cy + 9 + d * 5, 1.4f, 0xFFB89AA0);
             }
@@ -218,6 +231,21 @@ public class DragonScreen extends Screen {
             }
         }
         context.disableScissor();
+        int[] at = dropdownAt();
+        if (at != null) {
+            boolean hover = inside(mouseX, mouseY, at[0], at[1], 110, 20);
+            Ui.round(context, at[0] - 1, at[1] - 1, 112, 22, 8, Shapes.alpha(accent, 0.6f));
+            Ui.round(context, at[0], at[1], 110, 20, 7, hover ? 0xFF4A2E34 : 0xFF2A1A1E);
+            Fonts.draw(context, Fonts.tr("open_window"), at[0] + 10, at[1] + 6, 0xFFF1E9EC);
+        }
+    }
+
+    /** Где рисовать выпавший пункт: сразу под карточкой. */
+    private int[] dropdownAt() {
+        int i = dropdown == null || opened != null ? -1 : visible().indexOf(dropdown);
+        if (i < 0) return null;
+        return new int[] {contentX() + (i % 2) * (cardW() + GAP) + cardW() - 112,
+                contentY() + (i / 2) * (CARD_H + GAP) - scroll + CARD_H + 2};
     }
 
     private void toggle(DrawContext context, int x, int y, boolean on, int accent) {
@@ -232,9 +260,9 @@ public class DragonScreen extends Screen {
         Fonts.drawBold(context, "<", x + 8, y + 5, 0xFFFFFFFF);
         Fonts.drawBold(context, Fonts.tr("module." + opened.key()), x + 20, y + 5, 0xFFFFFFFF);
 
-        boolean dragon = opened.key().equals("dragon");
+        TextInput field = field();
         int listY = y + 22;
-        int listH = contentH() - 22 - (dragon ? 22 : 0);
+        int listH = contentH() - 22 - (field != null ? 22 : 0);
         optionScroll = Math.max(0, Math.min(optionScroll, Math.max(0, opened.options().size() * ROW_H - listH)));
         context.enableScissor(x, listY, x + w, listY + listH);
         int row = listY - optionScroll;
@@ -259,10 +287,13 @@ public class DragonScreen extends Screen {
         }
         context.disableScissor();
 
-        if (dragon) {
+        if (field != null) {
             int ny = y + contentH() - 18;
             Ui.round(context, x, ny, w, 18, 6, 0x30FFFFFF);
-            name.draw(context, x + 8, ny + 5, w - 16);
+            field.draw(context, x + 8, ny + 5, w - 16);
+        }
+        if (opened.key().equals("nofriend")) {
+            Fonts.draw(context, Fonts.tr("friend_hint"), x + 6, y + contentH() - 34, 0xFF8F7C82);
         }
 
         int px = x + w + GAP;
@@ -284,11 +315,19 @@ public class DragonScreen extends Screen {
         double mx = click.x(), my = click.y();
         DragonConfig config = DragonConfig.get();
         search.focused = inside(mx, my, contentX(), top() + 9, Math.max(40, accentX(0) - contentX() - 22), 18);
-        name.focused = opened != null && opened.key().equals("dragon")
-                && inside(mx, my, contentX(), contentY() + contentH() - 18, optionW(), 18);
-        if (search.focused || name.focused) return true;
+        boolean onField = inside(mx, my, contentX(), contentY() + contentH() - 18, optionW(), 18);
+        for (TextInput input : new TextInput[] {name, phrase, clan}) input.focused = input == field() && onField;
+        if (search.focused || (field() != null && onField)) return true;
 
-        for (int i = 0; i < 3; i++) {
+        if (dropdown != null) {
+            int[] at = dropdownAt();
+            dropdown = null;
+            if (at != null && inside(mx, my, at[0], at[1], 110, 20)) {
+                if (client != null) client.setScreen(new AmbienceScreen());
+                return true;
+            }
+        }
+        for (int i = 0; i < CATEGORIES; i++) {
             if (inside(mx, my, left() + 8, top() + 36 + i * 34, 28, 28)) {
                 category = i;
                 opened = null;
@@ -312,7 +351,12 @@ public class DragonScreen extends Screen {
                     int cx = contentX() + (i % 2) * (cardW() + GAP);
                     int cy = contentY() + (i / 2) * (CARD_H + GAP) - scroll;
                     if (!inside(mx, my, cx, cy, cardW(), CARD_H)) continue;
-                    boolean onDots = !m.options().isEmpty() && mx >= cx + cardW() - 54 && mx < cx + cardW() - 38;
+                    boolean onDots = mx >= cx + cardW() - 54 && mx < cx + cardW() - 38;
+                    // у атмосферы по правому клику выпадает пункт «открыть окно»
+                    if (m.key().equals("ambience") && (onDots || click.button() == 1)) {
+                        dropdown = m;
+                        return true;
+                    }
                     if (!m.options().isEmpty() && (onDots || click.button() == 1)) {
                         opened = m;
                         optionScroll = 0;
@@ -327,7 +371,7 @@ public class DragonScreen extends Screen {
                     return true;
                 }
                 int listY = contentY() + 22;
-                int listH = contentH() - 22 - (opened.key().equals("dragon") ? 22 : 0);
+                int listH = contentH() - 22 - (field() != null ? 22 : 0);
                 if (inside(mx, my, contentX(), listY, optionW(), listH)) {
                     int index = (int) (my - listY + optionScroll) / ROW_H;
                     if (index >= 0 && index < opened.options().size()) {
@@ -344,6 +388,16 @@ public class DragonScreen extends Screen {
             }
         }
         return super.mouseClicked(click, doubled);
+    }
+
+    private TextInput field() {
+        if (opened == null) return null;
+        return switch (opened.key()) {
+            case "dragon" -> name;
+            case "emotes" -> phrase;
+            case "nofriend" -> clan;
+            default -> null;
+        };
     }
 
     private void drag(double mouseX) {
@@ -379,12 +433,14 @@ public class DragonScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
-        return search.type(input) || name.type(input) || super.charTyped(input);
+        return search.type(input) || name.type(input) || phrase.type(input) || clan.type(input)
+                || super.charTyped(input);
     }
 
     @Override
     public boolean keyPressed(KeyInput input) {
-        return search.key(input) || name.key(input) || super.keyPressed(input);
+        return search.key(input) || name.key(input) || phrase.key(input) || clan.key(input)
+                || super.keyPressed(input);
     }
 
     @Override

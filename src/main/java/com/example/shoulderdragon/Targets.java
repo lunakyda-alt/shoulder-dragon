@@ -9,9 +9,9 @@ public final class Targets {
     private static LivingEntity target;
     private static int ticks;
 
-    public static void set(Entity entity, int duration) {
-        // невидимых не показываем, чтобы визуал не давал преимущества
-        if (entity instanceof LivingEntity living && !living.isInvisible()) {
+    /** hit: ты ударил цель. Невидимых по одному взгляду не отмечаем, только после удара. */
+    public static void set(Entity entity, int duration, boolean hit) {
+        if (entity instanceof LivingEntity living && (hit || !living.isInvisible())) {
             if (living != target || duration > ticks) ticks = duration;
             target = living;
         }
@@ -26,9 +26,9 @@ public final class Targets {
             target = null;
             return;
         }
-        if (client.targetedEntity != null) set(client.targetedEntity, 20);
+        if (client.targetedEntity != null) set(client.targetedEntity, 20, false);
         if (target == null) return;
-        if (--ticks <= 0 || !target.isAlive() || target.isInvisible() || target.distanceTo(client.player) > 16) {
+        if (--ticks <= 0 || !target.isAlive() || target.distanceTo(client.player) > 16) {
             target = null;
         }
     }

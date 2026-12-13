@@ -10,6 +10,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: chmod +x gradlew && ./gradlew build
+      - name: Show mixin mapping
+        run: unzip -p "$(ls build/libs/*.jar | head -1)" '*refmap.json' || echo "no refmap"
       - uses: actions/upload-artifact@v4
         with:
           name: shoulder-dragon-mod-1.21.11

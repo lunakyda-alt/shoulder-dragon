@@ -11,7 +11,12 @@ public final class DragonMesh {
         void vertex(float x, float y, float z, float nx, float ny, float nz, float u, float v, int argb, boolean glow);
     }
 
-    public record Pose(float time, float open, boolean sleeping, boolean happy, float lookYaw, float lookPitch) {}
+    /** mood: 0 спокоен, 1 радуется, 2 злится, 3 влюблён, 4 грустит, 5 смеётся. */
+    public record Pose(float time, float open, boolean sleeping, int mood, float lookYaw, float lookPitch) {
+        public boolean happy() {
+            return mood == 1;
+        }
+    }
 
     public record Style(int body, int eyes, int hat, int neck, boolean glasses) {}
 
@@ -91,13 +96,69 @@ public final class DragonMesh {
             for (int s = 0; s < sides; s++) {
                 int[][] corners = {{i, s}, {i, s + 1}, {i + 1, s + 1}, {i + 1, s}};
                 float midY = (nor[i][s].y + nor[i][s + 1].y) / 2;
-                int c = midY < -0.6f ? (i % 2 == 0 ? belly : mix(belly, color, 0.25f)) : color;
+                int c;
+                if (midY < -0.6f) {
+                    c = i % 2 == 0 ? belly : mix(belly, 0xFF000000, 0.22f); // брюшные пластины
+                } else {
+                    c = mix(color, 0xFF000000, noise(i, s) * 0.2f + Math.max(0, midY) * 0.14f);
+                    c = mix(c, 0xFFFFFFFF, Math.max(0, -midY) * 0.12f);
+                }
+                // половина гладкой нормали и половина нормали грани: форма выглядит вырезанной, а не слепленной
+                V face = pos[i][s + 1].sub(pos[i][s]).cross(pos[i + 1][s].sub(pos[i][s])).norm();
+                if (face.dot(nor[i][s]) < 0) face = face.mul(-1);
                 for (int k = 0; k < 4; k++) {
                     int ri = corners[k][0];
                     int si = corners[k][1];
-                    put(pos[ri][si], nor[ri][si], (k == 1 || k == 2) ? 0.25f : 0f, k >= 2 ? 0.25f : 0f, c, false);
+                    put(pos[ri][si], nor[ri][si].lerp(face, 0.6f).norm(), (k == 1 || k == 2) ? 0.25f : 0f,
+                            k >= 2 ? 0.25f : 0f, c, false);
                 }
             }
+        }
+    }
+
+    private static float noise(int a, int b) {
+        int h = a * 374761393 + b * 668265263;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h >>> 16) & 255) / 255f;
+    }
+
+    /** Выступающие чешуйки внахлёст по спине и бокам. */
+    private void scales(V[] path, float[] rx, float[] ry, int color) {
+        for (int i = 2; i < path.length - 2; i++) {
+            if (rx[i] < 0.8f) continue; // на тонком хвосте чешуйки выглядят как шерсть
+            V t = path[i + 1].sub(path[i - 1]).norm(); // от хвоста к голове
+            V right = new V(1, 0, 0);
+            right = right.sub(t.mul(right.dot(t))).norm();
+            V up = right.cross(t).norm();
+            if (up.y < 0) up = up.mul(-1);
+            float step = path[i + 1].sub(path[i]).dot(t);
+            float length = Math.max(step * 2.1f, rx[i] * 0.55f);
+            int count = 9;
+            for (int k = 0; k < count; k++) {
+                float a = (float) (-0.15 + Math.PI * 1.3 * (k + (i % 2) * 0.5f) / count);
+                V n = right.mul(cos(a)).add(up.mul(sin(a)));
+                V side = right.mul(-sin(a)).add(up.mul(cos(a)));
+                V base = path[i].add(right.mul(cos(a) * rx[i])).add(up.mul(sin(a) * ry[i]));
+                float w = Math.min(rx[i] * 0.24f, 0.55f);
+                V front = base.add(t.mul(length * 0.45f)).add(n.mul(0.02f));
+                V tail = base.add(t.mul(-length * 0.55f)).add(n.mul(0.1f + rx[i] * 0.07f));
+                int c = mix(color, 0xFF000000, 0.05f + noise(k, i) * 0.22f);
+                int tip = mix(color, 0xFFFFFFFF, 0.2f);
+                tri(front, base.add(side.mul(w)).add(n.mul(0.05f)), tail, c);
+                tri(front, tail, base.add(side.mul(-w)).add(n.mul(0.05f)), mix(c, tip, 0.3f));
+            }
+        }
+    }
+
+    /** Ребристый рог. */
+    private void horn(V[] p, float r0, int color) {
+        for (int i = 0; i < p.length - 1; i++) {
+            float a = r0 * (1 - i / (float) (p.length - 1));
+            float b = r0 * (1 - (i + 1) / (float) (p.length - 1));
+            V mid = p[i].lerp(p[i + 1], 0.3f);
+            int c = mix(color, 0xFF3A2E28, 0.15f + 0.45f * i / p.length);
+            tube(new V[] {p[i], mid}, a * 1.18f, a * 0.92f, c, 7);
+            tube(new V[] {mid, p[i + 1]}, a * 0.92f, Math.max(b, 0.03f), mix(c, 0xFFFFFFFF, 0.14f), 7);
         }
     }
 
@@ -148,6 +209,31 @@ public final class DragonMesh {
         return r;
     }
 
+    /**
+     * Хвост, обвитый вокруг цели. Ось y вверх, центр в ногах цели, единицы: пиксели.
+     * grow от 0 до 1: насколько уже обвился.
+     */
+    public static void coil(Out out, float radius, float height, float grow, float time, int color) {
+        DragonMesh mesh = new DragonMesh(out);
+        int steps = Math.max(2, Math.round(72 * grow));
+        V[] p = new V[steps + 1];
+        float[] r = new float[steps + 1];
+        for (int i = 0; i <= steps; i++) {
+            float t = i / 72f;
+            float a = t * 3.2f * (float) (Math.PI * 2) + time * 0.15f;
+            p[i] = new V(cos(a) * radius, 0.1f * height + t * height * 0.8f, sin(a) * radius);
+            // толщина растёт к дракону и сходит на нет к кончику
+            r[i] = 0.35f + 1.5f * (i / (float) steps);
+        }
+        mesh.tube(p, r, r, color, mix(color, 0xFFF2E6D0, 0.45f), 8);
+        for (int i = 3; i < steps; i += 3) {
+            V n = new V(p[i].x, 0, p[i].z).norm();
+            V base = p[i].add(n.mul(r[i] * 0.9f));
+            mesh.tri(base.add(0, -0.7f, 0), base.add(n.mul(1.2f)).add(0, 0.3f, 0), base.add(0, 0.7f, 0),
+                    mix(color, 0xFF101014, 0.5f));
+        }
+    }
+
     // ---------- дракон ----------
 
     private void dragon(Pose pose, Style style) {
@@ -168,6 +254,18 @@ public final class DragonMesh {
         float curl = sleeping ? 1f : 0f;
         float yaw = sleeping ? 0.9f : pose.lookYaw() + sin(time * 0.045f) * 0.08f;
         float pitch = sleeping ? 0.5f : pose.lookPitch() + sin(time * 0.07f) * 0.04f;
+        int mood = pose.mood();
+        if (mood == 2) {          // злится: трясёт головой и опускает её
+            yaw += sin(time * 1.7f) * 0.14f;
+            pitch += 0.28f;
+        } else if (mood == 3) {   // влюблён: покачивается
+            yaw += sin(time * 0.3f) * 0.35f;
+            pitch -= 0.15f;
+        } else if (mood == 4) {   // грустит: голова вниз
+            pitch = 0.75f;
+        } else if (mood == 5) {   // смеётся
+            pitch += -0.25f + sin(time * 1.4f) * 0.22f;
+        }
 
         // основание головы: шея тянется вслед за взглядом, во сне опускается
         V headAt = sleeping ? new V(2.6f, 3.4f, -6.2f)
@@ -189,7 +287,8 @@ public final class DragonMesh {
         V[] path = smooth(spine, 4);
         float[] prx = smooth(rx, 4);
         float[] pry = smooth(ry, 4);
-        tube(path, prx, pry, body, belly, 12);
+        tube(path, prx, pry, body, belly, 11);
+        scales(path, prx, pry, body);
 
         // шипы вдоль спины
         for (int i = 4; i < path.length - 2; i += 2) {
@@ -207,12 +306,13 @@ public final class DragonMesh {
         V back = end.sub(path[3]).norm();
         V side = back.cross(new V(0, 1, 0)).norm();
         V mid = end.add(back.mul(1.2f));
-        tri(end, mid.add(side.mul(1.5f)), end.add(back.mul(3.2f)), membrane);
-        tri(end, mid.add(side.mul(-1.5f)), end.add(back.mul(3.2f)), membrane);
+        tri(path[2], mid.add(side.mul(1.5f)), end.add(back.mul(3.2f)), membrane);
+        tri(path[2], mid.add(side.mul(-1.5f)), end.add(back.mul(3.2f)), membrane);
 
         legs(body, dark, bone, drop, flying, sleeping);
         for (int s = -1; s <= 1; s += 2) wing(s, open, pose, drop + breathe, body, membrane, bone);
-        head(headAt, yaw, pitch, body, belly, dark, bone, style, sleeping, pose.happy());
+        if (mood == 4) headAt = headAt.add(0, -2.6f, 0);
+        head(headAt, yaw, pitch, body, belly, dark, bone, style, sleeping, mood == 1 || mood == 2 || mood == 5);
         neckItem(path, prx, pry, style.neck());
     }
 
@@ -251,6 +351,8 @@ public final class DragonMesh {
                 {2.6f, -0.2f, 4.4f}, {0.2f, -0.6f, 4.2f}};
         float[][] spread = {{5.2f, 2.4f, -1.2f}, {10f, 3.2f, -2f}, {19f, 2.2f, 0.4f}, {15.5f, 0.6f, 6f},
                 {9.5f, -0.2f, 8f}, {0.3f, -0.8f, 5.5f}};
+        if (pose.mood() == 4) open *= 0.3f;                    // грусть: крылья опущены
+        if (pose.mood() == 2) open = Math.max(open, 0.7f);    // злость: крылья расправлены
         float speed = pose.happy() ? 1.3f : 0.55f;
         float flap = sin(pose.time() * speed) * 0.62f * open;
         float outer = sin(pose.time() * speed - 0.9f) * 0.4f * open;
@@ -292,6 +394,12 @@ public final class DragonMesh {
             tri(hub, q1, dip, c);
             tri(hub, dip, q2, c);
             tri(hub, q2, b, c);
+            // жилки
+            int vein = mix(membrane, 0xFFFFC8D0, 0.22f);
+            for (V end : new V[] {q1, dip, q2}) {
+                V half = hub.lerp(end, 0.55f);
+                tube(new V[] {hub, half, end.lerp(hub, 0.04f)}, 0.09f, 0.02f, vein, 3);
+            }
         }
         tri(wrist, elbow, p[4], membrane);
         tri(elbow, shoulder, anchor, membrane);
@@ -322,9 +430,21 @@ public final class DragonMesh {
 
         for (int s = -1; s <= 1; s += 2) {
             // большие изогнутые рога и малые шипы у щёк
-            tube(smooth(new V[] {h.apply(new float[] {s * 0.9f, 1f, -0.6f}), h.apply(new float[] {s * 1.5f, 2.2f, 1f}),
-                    h.apply(new float[] {s * 1.8f, 2.5f, 2.8f}), h.apply(new float[] {s * 1.7f, 3.4f, 4.2f})}, 3),
-                    0.55f, 0.03f, bone, 7);
+            horn(smooth(new V[] {h.apply(new float[] {s * 0.9f, 1f, -0.6f}), h.apply(new float[] {s * 1.5f, 2.2f, 1f}),
+                    h.apply(new float[] {s * 1.8f, 2.5f, 2.8f}), h.apply(new float[] {s * 1.7f, 3.4f, 4.2f})}, 2),
+                    0.58f, bone);
+            // костяные шипы на щеках и под челюстью, ряд зубов
+            for (int k = 0; k < 3; k++) {
+                float z = 0.2f - k * 0.8f;
+                tri(h.apply(new float[] {s * 1.5f, -0.3f, z}), h.apply(new float[] {s * 1.5f, -0.7f, z - 0.4f}),
+                        h.apply(new float[] {s * 2.2f, -1.0f, z + 1.1f}), mix(bone, body, 0.35f));
+            }
+            for (int k = 0; k < 5; k++) {
+                float z = -4.7f + k * 0.55f;
+                float x = s * (0.68f + k * 0.09f);
+                tri(h.apply(new float[] {x, -0.4f, z}), h.apply(new float[] {x, -0.4f, z + 0.35f}),
+                        h.apply(new float[] {x, -0.85f, z + 0.15f}), 0xFFF4F0E4);
+            }
             tube(new V[] {h.apply(new float[] {s * 1.3f, 0.2f, -0.2f}), h.apply(new float[] {s * 2.1f, 0.3f, 0.9f}),
                     h.apply(new float[] {s * 2.5f, 0.6f, 2f})}, 0.32f, 0.02f, bone, 6);
             // клыки

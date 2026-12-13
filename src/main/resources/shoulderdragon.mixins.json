@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "package": "com.example.shoulderdragon.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["PlayerLabelMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

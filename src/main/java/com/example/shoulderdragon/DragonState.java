@@ -24,18 +24,47 @@ public final class DragonState {
     private static float lastFlight;
     private static int happy;
     private static float happyStart;
+    private static int mood;
+    private static int phraseTimer = 400;
+    private static String phrase;
+    private static int phraseTicks;
     private static int breathTimer = 200;
     private static int soundTimer = 500;
 
-    public static void makeHappy(ClientPlayerEntity player) {
-        happy = HAPPY_TICKS;
-        happyStart = player.age;
-        stillTicks = 0;
-        if (DragonConfig.get().sounds) chirp(2.0f, 0.15f);
+    /** Эмоция по клавише: та, что выбрана в меню. */
+    public static void emote(ClientPlayerEntity player) {
+        DragonConfig.Emote choice = DragonConfig.get().emote;
+        express(player, choice == DragonConfig.Emote.RANDOM ? 1 + RANDOM.nextInt(5) : choice.ordinal());
     }
 
-    public static boolean isHappy() {
-        return happy > 0;
+    /** 1 радуется, 2 злится, 3 влюблён, 4 грустит, 5 смеётся. */
+    public static void express(ClientPlayerEntity player, int newMood) {
+        mood = newMood;
+        happy = HAPPY_TICKS * (newMood == 1 ? 1 : 2);
+        happyStart = player.age;
+        stillTicks = 0;
+        say(newMood);
+        if (DragonConfig.get().sounds) chirp(newMood == 2 ? 1.2f : 2.0f, 0.15f);
+    }
+
+    public static int mood() {
+        return happy > 0 ? mood : 0;
+    }
+
+    public static String phrase() {
+        return phraseTicks > 0 && DragonConfig.get().phrases ? phrase : null;
+    }
+
+    private static void say(int about) {
+        DragonConfig config = DragonConfig.get();
+        if (!config.phrases) return;
+        if (!config.customPhrase.isBlank() && RANDOM.nextInt(3) == 0) {
+            phrase = config.customPhrase;
+        } else {
+            String[] groups = {"idle", "happy", "angry", "love", "sad", "laugh"};
+            phrase = Fonts.tr("phrase." + groups[about] + "." + RANDOM.nextInt(3));
+        }
+        phraseTicks = 70;
     }
 
     public static float happyProgress(float time) {
@@ -64,6 +93,13 @@ public final class DragonState {
         lastPos = pos;
         stillTicks = moved || inMenu ? 0 : stillTicks + 1;
         if (happy > 0) happy--;
+        if (phraseTicks > 0) phraseTicks--;
+        if (--phraseTimer <= 0) {
+            phraseTimer = 700 + RANDOM.nextInt(600);
+            if (config.enabled && !inMenu) say(0);
+        }
+        // тебя ударили: дракончик злится
+        if (player.hurtTime == 9 && happy == 0 && config.enabled) express(player, 2);
 
         airTicks = player.isOnGround() || player.hasVehicle() ? 0 : airTicks + 1;
         if (config.autoFly && (player.isSprinting() || airTicks > 3)) flyHold = 25;
@@ -105,8 +141,10 @@ public final class DragonState {
                         at.x + jitter(), at.y + jitter(), at.z + jitter(), jitter(), -0.3, jitter());
             }
             if (happy > 0 && happy % 8 == 0 && (flying || !firstPerson)) {
+                var particle = mood == 2 ? ParticleTypes.SMOKE : mood == 4 ? ParticleTypes.FALLING_WATER
+                        : mood == 5 ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.HEART;
                 Vec3d at = DragonPositions.current(player, index, 1f);
-                client.world.addParticleClient(ParticleTypes.HEART,
+                client.world.addParticleClient(particle,
                         at.x, at.y + 0.6 * config.size, at.z, 0, 0, 0);
             }
         }

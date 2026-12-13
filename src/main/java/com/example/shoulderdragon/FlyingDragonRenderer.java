@@ -27,7 +27,9 @@ public class FlyingDragonRenderer {
         boolean firstPerson = client.options.getPerspective().isFirstPerson();
         // при открытом меню от третьего лица летающих уже рисует DragonFeatureRenderer
         boolean drawFlying = flight > 0f && !(client.currentScreen instanceof DragonScreen && !firstPerson);
-        boolean drawName = !config.name.isBlank() && (flight > 0f || !firstPerson);
+        String phrase = DragonState.phrase();
+        boolean drawName = (!config.name.isBlank() || phrase != null) && (flight > 0f || !firstPerson);
+        CameraHolder.position = context.worldState().cameraRenderState.pos;
         if (!drawFlying && !drawName) return;
 
         Vec3d camera = context.worldState().cameraRenderState.pos;
@@ -36,7 +38,7 @@ public class FlyingDragonRenderer {
         DragonDraw.Sink sink = (stack, layer, geometry) -> geometry.accept(stack.peek(), consumers.getBuffer(layer));
 
         int count = config.twoDragons ? 2 : 1;
-        for (int index = 0; index < count; index++) {
+        for (int index = KillEffects.dragonBusy() ? 1 : 0; index < count; index++) {
             Vec3d pos = DragonPositions.current(player, index, tickDelta);
             int light = WorldRenderer.getLightmapCoordinates(client.world, BlockPos.ofFloored(pos));
 
@@ -45,7 +47,7 @@ public class FlyingDragonRenderer {
                 float look = MathHelper.clamp(MathHelper.wrapDegrees(player.headYaw - heading), -60f, 60f);
                 float pitch = MathHelper.clamp(player.getPitch(tickDelta), -40f, 40f);
                 // крылья раскрываются постепенно во время взлёта
-                DragonMesh.Pose pose = new DragonMesh.Pose(time, flight, false, DragonState.isHappy(),
+                DragonMesh.Pose pose = new DragonMesh.Pose(time, flight, false, DragonState.mood(),
                         look * MathHelper.RADIANS_PER_DEGREE, pitch * MathHelper.RADIANS_PER_DEGREE);
 
                 matrices.push();
@@ -59,18 +61,29 @@ public class FlyingDragonRenderer {
             }
 
             if (drawName) {
-                TextRenderer font = client.textRenderer;
-                Text name = Fonts.bold(config.name);
-                matrices.push();
-                matrices.translate(pos.x - camera.x, pos.y - camera.y + 0.75 * config.size + 0.1 + index * 0.001,
-                        pos.z - camera.z);
-                matrices.multiply(client.gameRenderer.getCamera().getRotation());
-                matrices.scale(0.012f, -0.012f, 0.012f);
-                font.draw(name, -font.getWidth(name) / 2f, 0f, 0xFFFFFFFF, false,
-                        matrices.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL,
-                        0x50000000, light);
-                matrices.pop();
+                double top = pos.y - camera.y + 0.75 * config.size + 0.1 + index * 0.001;
+                if (!config.name.isBlank()) {
+                    label(client, matrices, consumers, config.name, pos.x - camera.x, top, pos.z - camera.z,
+                            0x50000000, light);
+                }
+                if (phrase != null && index == 0) {
+                    label(client, matrices, consumers, phrase, pos.x - camera.x, top + 0.22, pos.z - camera.z,
+                            0xC0231619, light);
+                }
             }
         }
+    }
+
+    private static void label(MinecraftClient client, MatrixStack matrices, VertexConsumerProvider consumers,
+                              String value, double x, double y, double z, int background, int light) {
+        TextRenderer font = client.textRenderer;
+        Text text = Fonts.bold(value);
+        matrices.push();
+        matrices.translate(x, y, z);
+        matrices.multiply(client.gameRenderer.getCamera().getRotation());
+        matrices.scale(0.012f, -0.012f, 0.012f);
+        font.draw(text, -font.getWidth(text) / 2f, 0f, 0xFFFFFFFF, false, matrices.peek().getPositionMatrix(),
+                consumers, TextRenderer.TextLayerType.NORMAL, background, light);
+        matrices.pop();
     }
 }

@@ -4,11 +4,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
@@ -16,6 +19,9 @@ import net.minecraft.util.math.MathHelper;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
@@ -27,7 +33,7 @@ public final class Hud {
 
     public enum Element {
         WATERMARK(0.01f, 0.02f), ARRAYLIST(0.99f, 0.02f), INFO(0.01f, 0.98f), KEYSTROKES(0.01f, 0.45f),
-        ARMOR(0.72f, 0.98f), POTIONS(0.99f, 0.6f), TARGET(0.62f, 0.62f);
+        ARMOR(0.72f, 0.98f), POTIONS(0.99f, 0.6f), TARGET(0.62f, 0.62f), COOLDOWNS(0.3f, 0.72f);
 
         final float x;
         final float y;
@@ -47,6 +53,7 @@ public final class Hud {
                 case ARMOR -> c.armorHud;
                 case POTIONS -> c.potionHud;
                 case TARGET -> c.targetHud;
+                case COOLDOWNS -> c.cooldowns;
             };
         }
     }
@@ -71,11 +78,17 @@ public final class Hud {
                 vanilla.render(context, tickCounter);
             }
         });
-        HudElementRegistry.addLast(Identifier.of(ShoulderDragonClient.MOD_ID, "hud"), (context, tickCounter) -> {
+        // перед чатом: этот слой игра рисует всегда (последний слой рисуется только вместе с субтитрами)
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.of(ShoulderDragonClient.MOD_ID, "hud"), (context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
             countClicks(client);
-            if (client.currentScreen instanceof DragonScreen || client.currentScreen instanceof HudEditScreen) return;
+            if (client.currentScreen instanceof DragonScreen || client.currentScreen instanceof HudEditScreen
+                    || client.currentScreen instanceof AmbienceScreen) return;
+            overlays(context);
+            Nametags.render(context);
+            bubble(context);
             for (Element element : Element.values()) {
                 if (element.enabled()) draw(context, element, false);
             }
@@ -104,6 +117,7 @@ public final class Hud {
             case ARMOR -> armor(context, element, preview);
             case POTIONS -> potions(context, element, preview);
             case TARGET -> target(context, element, preview);
+            case COOLDOWNS -> cooldowns(context, element, preview);
         };
     }
 
@@ -134,7 +148,7 @@ public final class Hud {
         Bounds b = place(context, element, w, 18);
         panel(context, b.x, b.y, w, 18);
         int accent = DragonConfig.get().accentColor();
-        Ui.icon(context, DragonScreen.LOGO, b.x + 8, b.y + 5, accent);
+        Ui.icon(context, Ui.WING, b.x + 7, b.y + 3, 12, 1.5f, accent);
         Fonts.drawBold(context, title, b.x + 22, b.y + 5, accent);
         int split = b.x + 22 + Fonts.boldWidth(title) + 7;
         context.fill(split, b.y + 4, split + 1, b.y + 14, 0x40FFFFFF);
@@ -145,9 +159,9 @@ public final class Hud {
     private static Bounds arrayList(DrawContext context, Element element, boolean preview) {
         DragonConfig c = DragonConfig.get();
         boolean[] on = {c.enabled, c.chinaHat, c.targetEsp, c.blockOverlay, c.hitBubble, c.jumpCircles,
-                c.fullBright, c.crosshair};
+                c.fullBright, c.crosshair, c.ambience, c.nametags, c.noFriendDamage};
         String[] keys = {"dragon", "chinahat", "targetesp", "blockoverlay", "hitbubble", "jumpcircles",
-                "fullbright", "crosshair"};
+                "fullbright", "crosshair", "ambience", "nametags", "nofriend"};
         List<String> names = new ArrayList<>();
         for (int i = 0; i < on.length; i++) {
             if (on[i]) names.add(Fonts.tr("module." + keys[i]));
@@ -264,31 +278,155 @@ public final class Hud {
         return b;
     }
 
+    /** Значок предмета в уменьшенном размере. */
+    static void item(DrawContext context, ItemStack stack, int x, int y, float scale) {
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(x, y);
+        context.getMatrices().scale(scale, scale);
+        context.drawItem(stack, 0, 0);
+        context.getMatrices().popMatrix();
+    }
+
     private static Bounds target(DrawContext context, Element element, boolean preview) {
+        MinecraftClient client = MinecraftClient.getInstance();
         LivingEntity target = Targets.get();
         if (target == null && !preview) return null;
-        String name = target == null ? "Zombie" : target.getName().getString();
+        boolean hidden = target != null && target.isInvisible();
+        // на FunTime по невидимым панель не показывается совсем
+        if (hidden && !preview && Friends.onFunTime()) return null;
+
+        String name = hidden ? "???" : target == null ? client.player.getName().getString()
+                : target.getName().getString();
         float max = target == null ? 20f : Math.max(1f, target.getMaxHealth());
-        float health = target == null ? 14f : target.getHealth() + target.getAbsorptionAmount();
-        float part = MathHelper.clamp(health / max, 0f, 1f);
-        // полоска плавно догоняет настоящее здоровье
+        float health = target == null ? 2f : target.getHealth() + target.getAbsorptionAmount();
+        float part = hidden ? 1f : MathHelper.clamp(health / max, 0f, 1f);
         if (target != shownTarget) shownHealth = part;
         shownTarget = target;
         shownHealth = MathHelper.lerp(0.12f, shownHealth, part);
+        String number = hidden ? "?" : String.valueOf((int) Math.ceil(health));
 
-        int w = Math.max(130, Fonts.boldWidth(name) + 52);
-        Bounds b = place(context, element, w, 36);
-        panel(context, b.x, b.y, w, 36);
+        List<ItemStack> items = new ArrayList<>();
+        LivingEntity wearer = target == null ? client.player : target;
+        if (!hidden) {
+            for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                    EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND, EquipmentSlot.MAINHAND}) {
+                ItemStack stack = wearer.getEquippedStack(slot);
+                if (!stack.isEmpty()) items.add(stack);
+            }
+        }
+
+        int w = Math.max(150, Math.max(Fonts.boldWidth(name) + 80, items.size() * 14 + 48));
+        Bounds b = place(context, element, w, 40);
+        // невидимка: панель полупрозрачная
+        int back = hidden ? 0x60151518 : 0xD8151518;
+        int alpha = hidden ? 0x80000000 : 0xFF000000;
+        Ui.round(context, b.x, b.y, w, 40, 7, back);
         int accent = DragonConfig.get().accentColor();
-        boolean hurt = target != null && target.hurtTime > 0;
-        Ui.round(context, b.x + 5, b.y + 5, 26, 26, 7, hurt ? 0xFFD0404A : Shapes.alpha(accent, 0.45f));
-        String letter = name.isEmpty() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
-        Fonts.drawBold(context, letter, b.x + 18 - Fonts.boldWidth(letter) / 2, b.y + 14, 0xFFFFFFFF);
-        Fonts.drawBold(context, name, b.x + 37, b.y + 6, TEXT);
-        Fonts.draw(context, String.format(Locale.ROOT, "%.1f HP", health), b.x + 37, b.y + 17, DIM);
-        Ui.round(context, b.x + 37, b.y + 29, w - 43, 3, 1, 0x40FFFFFF);
-        Ui.round(context, b.x + 37, b.y + 29, Math.max(1, Math.round((w - 43) * shownHealth)), 3, 1, accent);
+
+        if (!hidden && wearer instanceof AbstractClientPlayerEntity player) {
+            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 5, b.y + 5, 30, -1);
+        } else {
+            Ui.round(context, b.x + 5, b.y + 5, 30, 30, 5, alpha | 0x3A3A42);
+            String letter = hidden ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
+            Fonts.drawBold(context, letter, b.x + 20 - Fonts.boldWidth(letter) / 2, b.y + 16, alpha | 0xFFFFFF);
+        }
+        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 5, b.y + 5, 30, 30, 5, 0x70FF3040);
+
+        Fonts.drawBold(context, name, b.x + 41, b.y + 6, alpha | 0xF1E9EC);
+        int numberWidth = Fonts.boldWidth(number);
+        Fonts.drawBold(context, number, b.x + w - 20 - numberWidth, b.y + 6, alpha | 0xFF4A55);
+        Ui.icon(context, Ui.HEART, b.x + w - 17, b.y + 4, 11, 2.2f, alpha | 0xFF4A55);
+        for (int i = 0; i < items.size(); i++) item(context, items.get(i), b.x + 40 + i * 14, b.y + 18, 0.8f);
+        Ui.round(context, b.x + 41, b.y + 34, w - 47, 2, 1, 0x40FFFFFF);
+        Ui.round(context, b.x + 41, b.y + 34, Math.max(1, Math.round((w - 47) * shownHealth)), 2, 1,
+                Shapes.alpha(accent, hidden ? 0.4f : 1f));
         return b;
+    }
+
+    /** Для каждого предмета: прошлое значение и скорость, чтобы посчитать секунды. */
+    private static final Map<Item, float[]> COOLDOWNS = new HashMap<>();
+
+    private static Bounds cooldowns(DrawContext context, Element element, boolean preview) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Map<Item, ItemStack> active = new LinkedHashMap<>();
+        var inventory = client.player.getInventory();
+        for (int i = 0; i < inventory.size(); i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (!stack.isEmpty() && client.player.getItemCooldownManager().getCooldownProgress(stack, 0f) > 0f) {
+                active.putIfAbsent(stack.getItem(), stack);
+            }
+        }
+        COOLDOWNS.keySet().retainAll(active.keySet());
+        if (active.isEmpty() && !preview) return null;
+
+        List<Object[]> rows = new ArrayList<>();
+        float now = client.player.age + client.getRenderTickCounter().getTickProgress(false);
+        for (Map.Entry<Item, ItemStack> entry : active.entrySet()) {
+            ItemStack stack = entry.getValue();
+            float progress = client.player.getItemCooldownManager()
+                    .getCooldownProgress(stack, client.getRenderTickCounter().getTickProgress(false));
+            float[] seen = COOLDOWNS.computeIfAbsent(entry.getKey(), k -> new float[] {progress, now, 0f});
+            if (progress < seen[0] && now - seen[1] >= 4f) {
+                seen[2] = (seen[0] - progress) / (now - seen[1]); // доля за тик
+                seen[0] = progress;
+                seen[1] = now;
+            } else if (progress > seen[0]) {
+                seen[0] = progress;
+                seen[1] = now;
+            }
+            String left = seen[2] > 0 ? String.format(Locale.ROOT, "%.1f s", progress / seen[2] / 20f) : "...";
+            rows.add(new Object[] {stack, stack.getName().getString(), left, progress});
+        }
+
+        int w = 112;
+        for (Object[] row : rows) w = Math.max(w, Fonts.width((String) row[1]) + 70);
+        int h = Math.max(1, rows.size()) * 19 + 6;
+        Bounds b = place(context, element, w, h);
+        panel(context, b.x, b.y, w, h);
+        if (rows.isEmpty()) Fonts.draw(context, Fonts.tr("module.cooldowns"), b.x + 8, b.y + 9, DIM);
+        int accent = DragonConfig.get().accentColor();
+        for (int i = 0; i < rows.size(); i++) {
+            Object[] row = rows.get(i);
+            int y = b.y + 4 + i * 19;
+            item(context, (ItemStack) row[0], b.x + 5, y + 1, 0.9f);
+            Fonts.draw(context, (String) row[1], b.x + 24, y + 2, TEXT);
+            String left = (String) row[2];
+            Fonts.drawBold(context, left, b.x + w - 8 - Fonts.boldWidth(left), y + 2, accent);
+            Ui.round(context, b.x + 24, y + 14, w - 32, 2, 1, 0x40FFFFFF);
+            Ui.round(context, b.x + 24, y + 14, Math.max(1, Math.round((w - 32) * (float) row[3])), 2, 1, accent);
+        }
+        return b;
+    }
+
+    /** Иней по краям и лёгкий оттенок экрана. */
+    private static void overlays(DrawContext context) {
+        DragonConfig c = DragonConfig.get();
+        if (!c.ambience) return;
+        int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
+        if (c.tint) context.fill(0, 0, w, h, Shapes.alpha(c.accentColor(), 0.08f));
+        if (!c.frost) return;
+        int depth = 28;
+        context.fillGradient(0, 0, w, depth, 0x70CDE8FF, 0x00CDE8FF);
+        context.fillGradient(0, h - depth, w, h, 0x00CDE8FF, 0x70CDE8FF);
+        for (int i = 0; i < depth; i++) {
+            int color = Shapes.alpha(0xFFCDE8FF, 0.44f * (1 - i / (float) depth));
+            context.fill(i, 0, i + 1, h, color);
+            context.fill(w - i - 1, 0, w - i, h, color);
+        }
+    }
+
+    /** От первого лица дракончика на плече не видно, поэтому его фраза показывается внизу. */
+    private static void bubble(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        String phrase = DragonState.phrase();
+        if (phrase == null || !DragonConfig.get().enabled || !client.options.getPerspective().isFirstPerson()
+                || DragonState.flight(1f) > 0f) return;
+        int w = Fonts.width(phrase) + 30;
+        int x = context.getScaledWindowWidth() / 2 + (DragonConfig.get().leftShoulder ? -w - 30 : 30);
+        int y = context.getScaledWindowHeight() - 76;
+        panel(context, x, y, w, 18);
+        Ui.icon(context, Ui.WING, x + 5, y + 3, 12, 1.5f, DragonConfig.get().accentColor());
+        Fonts.draw(context, phrase, x + 22, y + 5, TEXT);
     }
 
     private static void crosshair(DrawContext context) {

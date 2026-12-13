@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -34,6 +35,8 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 category));
         happyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.shoulderdragon.happy", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
+        KeyBinding friendKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.shoulderdragon.friend", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenu.wasPressed()) {
@@ -42,11 +45,14 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 }
             }
             while (happyKey.wasPressed()) {
-                if (client.player != null) DragonState.makeHappy(client.player);
+                if (client.player != null) DragonState.emote(client.player);
             }
             DragonState.tick(client);
             WorldVisuals.tick(client);
             Targets.tick(client);
+            while (friendKey.wasPressed()) Friends.toggle(client);
+            KillEffects.tick(client);
+            Winter.tick(client);
         });
 
         // Дракончик на плече и на голове (рисуется вместе с игроком)
@@ -61,6 +67,8 @@ public class ShoulderDragonClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(FlyingDragonRenderer::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(WorldVisuals::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(TargetEsp::render);
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(KillEffects::render);
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(Winter::render);
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(WorldVisuals::blockOutline);
 
         Hud.register();
@@ -68,8 +76,11 @@ public class ShoulderDragonClient implements ClientModInitializer {
         // пузырь в месте удара: только картинка, сам удар не меняется
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player) {
+                // по своим удар не отправляется
+                if (Friends.blocksAttack(entity)) return ActionResult.FAIL;
                 WorldVisuals.hit(entity);
-                Targets.set(entity, 60);
+                Targets.set(entity, 60, true);
+                if (entity instanceof LivingEntity living) KillEffects.hit(living);
             }
             return ActionResult.PASS;
         });

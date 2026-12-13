@@ -25,7 +25,12 @@ public final class Fonts {
         return Text.literal(text).setStyle(BOLD);
     }
 
-    private static int width(Text text) {
+    /** Чужой текст (например, ник с префиксом сервера) нашим шрифтом, цвета сохраняются. */
+    public static MutableText styled(Text text) {
+        return Text.empty().setStyle(REGULAR).append(text);
+    }
+
+    public static int width(Text text) {
         return MinecraftClient.getInstance().textRenderer.getWidth(text);
     }
 
@@ -39,6 +44,10 @@ public final class Fonts {
 
     public static void draw(DrawContext context, String text, int x, int y, int color) {
         context.drawText(MinecraftClient.getInstance().textRenderer, regular(text), x, y, color, false);
+    }
+
+    public static void draw(DrawContext context, Text text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, text, x, y, color, false);
     }
 
     public static void drawBold(DrawContext context, String text, int x, int y, int color) {

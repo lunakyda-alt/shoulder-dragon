@@ -8,7 +8,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class DragonConfig {
@@ -65,7 +67,7 @@ public class DragonConfig {
     public boolean infoHud = false;
     public int accent = 9;
     public boolean targetEsp = true;
-    public EspMode espMode = EspMode.SCAN;
+    public EspMode marker = EspMode.LIGHTNING;
     public boolean watermark = true;
     public boolean arrayList = true;
     public boolean keystrokes = false;
@@ -74,7 +76,33 @@ public class DragonConfig {
     public boolean targetHud = true;
     public Map<String, float[]> hudPos = new HashMap<>();
 
-    public enum EspMode { SCAN, SQUARE, SOULS }
+    public enum EspMode { LIGHTNING, SCAN, SQUARE, SOULS }
+    public enum Emote { RANDOM, HAPPY, ANGRY, LOVE, SAD, LAUGH }
+    public enum KillEffect { OFF, DRAGON, PARTICLES }
+    public enum TimeMode { OFF, DAY, SUNSET, NIGHT }
+
+    public Emote emote = Emote.RANDOM;
+    public boolean phrases = true;
+    public String customPhrase = "";
+    public KillEffect killEffect = KillEffect.DRAGON;
+    public boolean cooldowns = true;
+    public boolean nametags = false;
+
+    public boolean noFriendDamage = false;
+    public boolean protectTeam = true;
+    public String clanTag = "";
+    public List<String> friends = new ArrayList<>();
+
+    public boolean ambience = false;
+    public boolean snow = true;
+    public boolean snowCover = true;
+    public boolean footprints = true;
+    public boolean sparkles = true;
+    public boolean fireflies = false;
+    public boolean petals = false;
+    public TimeMode time = TimeMode.OFF;
+    public boolean frost = true;
+    public boolean tint = false;
 
     public enum CrosshairStyle { CROSS, DOT, CIRCLE }
 
@@ -108,7 +136,13 @@ public class DragonConfig {
             if (c.hat == null) c.hat = Hat.NONE;
             if (c.neck == null) c.neck = Neck.NONE;
             if (c.name == null) c.name = "";
-            if (c.espMode == null) c.espMode = EspMode.SCAN;
+            if (c.marker == null) c.marker = EspMode.LIGHTNING;
+            if (c.emote == null) c.emote = Emote.RANDOM;
+            if (c.killEffect == null) c.killEffect = KillEffect.DRAGON;
+            if (c.time == null) c.time = TimeMode.OFF;
+            if (c.customPhrase == null) c.customPhrase = "";
+            if (c.clanTag == null) c.clanTag = "";
+            if (c.friends == null) c.friends = new ArrayList<>();
             if (c.hudPos == null) c.hudPos = new HashMap<>();
             if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
             c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));

@@ -24,6 +24,44 @@ public final class DragonDraw {
         void draw(MatrixStack matrices, RenderLayer layer, BiConsumer<MatrixStack.Entry, VertexConsumer> geometry);
     }
 
+    public static int color(int index, float time) {
+        DragonConfig config = DragonConfig.get();
+        DragonConfig.BodyColor body = index == 0 ? config.color : config.secondColor;
+        return body == DragonConfig.BodyColor.RAINBOW
+                ? 0xFF000000 | MathHelper.hsvToRgb((time * 0.01f + index * 0.5f) % 1f, 0.65f, 1f)
+                : body.argb;
+    }
+
+    private static DragonMesh.Style style(int index, DragonMesh.Pose pose) {
+        DragonConfig config = DragonConfig.get();
+        int eyes = pose.mood() == 2 ? 0xFFFF2020 : config.eyes.argb;
+        return new DragonMesh.Style(color(index, pose.time()), eyes, config.hat.ordinal(),
+                config.neck.ordinal(), config.glasses);
+    }
+
+    public static RenderLayer layer() {
+        return RenderLayers.entityCutoutNoCull(SCALES);
+    }
+
+    /** Приёмник вершин в мировых координатах (ось y вверх, единицы модели в пикселях). */
+    public static DragonMesh.Out worldOut(MatrixStack.Entry entry, VertexConsumer buffer, int light) {
+        return (x, y, z, nx, ny, nz, u, v, argb, glow) -> buffer.vertex(entry, x / 16f, y / 16f, z / 16f)
+                .color(argb)
+                .texture(u, v)
+                .overlay(OverlayTexture.DEFAULT_UV)
+                .light(glow ? FULL_BRIGHT : light)
+                .normal(entry, nx, ny, nz);
+    }
+
+    /** Дракончик в мире. matrices: начало координат у лап, поворот уже сделан. */
+    public static void world(MatrixStack matrices, VertexConsumer buffer, DragonMesh.Pose pose, int light) {
+        float size = DragonConfig.get().size * BASE_SCALE;
+        matrices.push();
+        matrices.scale(size, size, size);
+        DragonMesh.build(worldOut(matrices.peek(), buffer, light), pose, style(0, pose));
+        matrices.pop();
+    }
+
     public static void draw(MatrixStack matrices, Sink sink, int index, DragonMesh.Pose pose, int light) {
         DragonConfig config = DragonConfig.get();
         matrices.push();
@@ -36,15 +74,10 @@ public final class DragonDraw {
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 720f));
         }
 
-        DragonConfig.BodyColor body = index == 0 ? config.color : config.secondColor;
-        int color = body == DragonConfig.BodyColor.RAINBOW
-                ? 0xFF000000 | MathHelper.hsvToRgb((pose.time() * 0.01f + index * 0.5f) % 1f, 0.65f, 1f)
-                : body.argb;
-        DragonMesh.Style style = new DragonMesh.Style(color, config.eyes.argb, config.hat.ordinal(),
-                config.neck.ordinal(), config.glasses);
+        DragonMesh.Style style = style(index, pose);
 
         // в модели ось y смотрит вверх, а в Minecraft здесь вниз, поэтому y меняет знак
-        sink.draw(matrices, RenderLayers.entityCutoutNoCull(SCALES), (entry, buffer) ->
+        sink.draw(matrices, layer(), (entry, buffer) ->
                 DragonMesh.build((x, y, z, nx, ny, nz, u, v, argb, glow) ->
                         buffer.vertex(entry, x / 16f, -y / 16f, z / 16f)
                                 .color(argb)
