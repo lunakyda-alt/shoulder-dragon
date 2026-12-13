@@ -10,8 +10,11 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: chmod +x gradlew && ./gradlew build
-      - name: Show mixin mapping
-        run: unzip -p "$(ls build/libs/*.jar | head -1)" '*refmap.json' || echo "no refmap"
+      - name: Check mixin target
+        run: |
+          unzip -q -o "$(ls build/libs/*.jar | grep -v sources | head -1)" 'com/example/shoulderdragon/mixin/*' -d /tmp/mixin
+          javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/PlayerLabelMixin.class | grep -E "method=|method_|class_" | tee /tmp/mixin.txt
+          grep -q 'method_[0-9]*(Lnet/minecraft/class_' /tmp/mixin.txt
       - uses: actions/upload-artifact@v4
         with:
           name: shoulder-dragon-mod-1.21.11
