@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 public class DragonConfig {
     public enum Place { SHOULDER, HEAD, FLY }
@@ -62,6 +64,17 @@ public class DragonConfig {
     public boolean fullBright = false;
     public boolean infoHud = false;
     public int accent = 9;
+    public boolean targetEsp = true;
+    public EspMode espMode = EspMode.SCAN;
+    public boolean watermark = true;
+    public boolean arrayList = true;
+    public boolean keystrokes = false;
+    public boolean armorHud = false;
+    public boolean potionHud = false;
+    public boolean targetHud = true;
+    public Map<String, float[]> hudPos = new HashMap<>();
+
+    public enum EspMode { SCAN, SQUARE, SOULS }
 
     public enum CrosshairStyle { CROSS, DOT, CIRCLE }
 
@@ -95,6 +108,8 @@ public class DragonConfig {
             if (c.hat == null) c.hat = Hat.NONE;
             if (c.neck == null) c.neck = Neck.NONE;
             if (c.name == null) c.name = "";
+            if (c.espMode == null) c.espMode = EspMode.SCAN;
+            if (c.hudPos == null) c.hudPos = new HashMap<>();
             if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
             c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));
             c.size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, c.size));

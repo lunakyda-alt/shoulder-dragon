@@ -83,5 +83,18 @@
   "screen.shoulderdragon.option.sleep": "Сон",
   "screen.shoulderdragon.option.particles": "Частинки",
   "screen.shoulderdragon.option.breath": "Подих",
-  "screen.shoulderdragon.option.sounds": "Звуки"
+  "screen.shoulderdragon.option.sounds": "Звуки",
+  "screen.shoulderdragon.module.targetesp": "Target ESP",
+  "screen.shoulderdragon.module.watermark": "Водяний знак",
+  "screen.shoulderdragon.module.arraylist": "Список функцій",
+  "screen.shoulderdragon.module.keystrokes": "Клавіші",
+  "screen.shoulderdragon.module.armor": "Броня",
+  "screen.shoulderdragon.module.potions": "Ефекти зілля",
+  "screen.shoulderdragon.module.targethud": "Target HUD",
+  "screen.shoulderdragon.module.edithud": "Перемістити HUD",
+  "screen.shoulderdragon.option.espmode": "Вигляд мітки",
+  "screen.shoulderdragon.espmode.scan": "скан",
+  "screen.shoulderdragon.espmode.square": "квадрат",
+  "screen.shoulderdragon.espmode.souls": "привиди",
+  "screen.shoulderdragon.hud_hint": "Тягни елементи мишкою. Правий клік: на місце. Esc: назад"
 }

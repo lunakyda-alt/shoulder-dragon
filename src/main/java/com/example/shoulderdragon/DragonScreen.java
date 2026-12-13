@@ -4,7 +4,8 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -22,8 +23,10 @@ public class DragonScreen extends Screen {
     private static final int GAP = 5;
     private static final int ROW_H = 22;
 
+    static final String[] LOGO = {"....#....", "...###...", "..#.#.#..", ".########", "#########", "....#....", "...#.#...", "..#...#..", "........."};
+
     private static final String[][] ICONS = {
-            {"....#....", "...###...", "..#.#.#..", ".########", "#########", "....#....", "...#.#...", "..#...#..", "........."},
+            LOGO,
             {"..#####..", ".#..#..#.", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#####..", ".........", "........."},
             {"#########", "#.......#", "#.##....#", "#.......#", "#....##.#", "#########", "...###...", "..#####..", "........."},
     };
@@ -34,6 +37,7 @@ public class DragonScreen extends Screen {
     private record Slider(int min, int max, IntSupplier get, IntConsumer set) {}
 
     private record Module(String key, int category, BooleanSupplier on, Runnable toggle, List<Option> options) {}
+    // модуль без переключателя (on == null) это кнопка
 
     private final List<Module> modules = new ArrayList<>();
     private static int category = 0;
@@ -41,13 +45,20 @@ public class DragonScreen extends Screen {
     private Option dragging;
     private int scroll;
     private int optionScroll;
-    private TextFieldWidget search;
-    private TextFieldWidget name;
+    private TextInput search;
+    private TextInput name;
     private String query = "";
 
     public DragonScreen() {
-        super(Text.translatable("screen.shoulderdragon.title"));
+        super(Fonts.regular("Dragon Visuals"));
         buildModules();
+        search = new TextInput(Fonts.tr("search"), "", text -> {
+            query = text;
+            scroll = 0;
+            if (!text.isEmpty()) opened = null;
+        });
+        DragonConfig c = DragonConfig.get();
+        name = new TextInput(Fonts.tr("name"), c.name, text -> c.name = text);
     }
 
     // ---------- содержимое ----------
@@ -102,6 +113,8 @@ public class DragonScreen extends Screen {
                 flag("breath", () -> c.breath, v -> c.breath = v),
                 flag("sounds", () -> c.sounds, v -> c.sounds = v));
         module("chinahat", 0, () -> c.chinaHat, v -> c.chinaHat = v);
+        module("targetesp", 1, () -> c.targetEsp, v -> c.targetEsp = v,
+                choice("espmode", "espmode", () -> c.espMode, v -> c.espMode = v));
         module("blockoverlay", 1, () -> c.blockOverlay, v -> c.blockOverlay = v,
                 flag("blockfill", () -> c.blockFill, v -> c.blockFill = v));
         module("hitbubble", 1, () -> c.hitBubble, v -> c.hitBubble = v);
@@ -110,7 +123,16 @@ public class DragonScreen extends Screen {
         module("crosshair", 2, () -> c.crosshair, v -> c.crosshair = v,
                 choice("style", "style", () -> c.crosshairStyle, v -> c.crosshairStyle = v),
                 slider("crosshairsize", 2, 12, () -> c.crosshairSize, v -> c.crosshairSize = v));
+        module("watermark", 2, () -> c.watermark, v -> c.watermark = v);
+        module("arraylist", 2, () -> c.arrayList, v -> c.arrayList = v);
         module("infohud", 2, () -> c.infoHud, v -> c.infoHud = v);
+        module("keystrokes", 2, () -> c.keystrokes, v -> c.keystrokes = v);
+        module("armor", 2, () -> c.armorHud, v -> c.armorHud = v);
+        module("potions", 2, () -> c.potionHud, v -> c.potionHud = v);
+        module("targethud", 2, () -> c.targetHud, v -> c.targetHud = v);
+        modules.add(new Module("edithud", 2, null, () -> {
+            if (client != null) client.setScreen(new HudEditScreen());
+        }, List.of()));
     }
 
     // ---------- размеры ----------
@@ -133,32 +155,6 @@ public class DragonScreen extends Screen {
         return modules.stream().filter(m -> q.isEmpty()
                 ? m.category() == category
                 : tr("module." + m.key()).getString().toLowerCase(Locale.ROOT).contains(q)).toList();
-    }
-
-    @Override
-    protected void init() {
-        // поиск занимает место, которое осталось левее кружков цвета
-        int searchW = Math.max(40, accentX(0) - contentX() - 22);
-        search = new TextFieldWidget(textRenderer, contentX() + 16, top() + 14, searchW - 18, 12, tr("search"));
-        search.setDrawsBackground(false);
-        search.setMaxLength(24);
-        search.setText(query);
-        search.setPlaceholder(tr("search"));
-        search.setChangedListener(text -> {
-            query = text;
-            scroll = 0;
-            if (!text.isEmpty()) opened = null;
-        });
-        addDrawableChild(search);
-
-        DragonConfig c = DragonConfig.get();
-        name = new TextFieldWidget(textRenderer, 0, 0, 100, 12, tr("name"));
-        name.setDrawsBackground(false);
-        name.setMaxLength(24);
-        name.setText(c.name);
-        name.setPlaceholder(tr("name"));
-        name.setChangedListener(text -> c.name = text);
-        addDrawableChild(name);
     }
 
     // ---------- рисование ----------
@@ -192,13 +188,12 @@ public class DragonScreen extends Screen {
             Ui.circle(context, accentX(i), y + 18, 5, DragonConfig.ACCENTS[i]);
         }
 
-        name.visible = opened != null && opened.key().equals("dragon");
+        search.draw(context, contentX() + 16, y + 14, searchW - 20);
         if (opened == null) {
             cards(context, mouseX, mouseY, accent);
         } else {
             settings(context, mouseX, mouseY, delta, accent);
         }
-        super.render(context, mouseX, mouseY, delta);
     }
 
     private void cards(DrawContext context, int mouseX, int mouseY, int accent) {
@@ -211,12 +206,16 @@ public class DragonScreen extends Screen {
             int cy = contentY() + (i / 2) * (CARD_H + GAP) - scroll;
             boolean hover = inside(mouseX, mouseY, cx, cy, cardW(), CARD_H);
             Ui.round(context, cx, cy, cardW(), CARD_H, 8, hover ? 0xFF3A252A : 0xFF301E22);
-            context.drawText(textRenderer, tr("module." + m.key()), cx + 10, cy + 10, 0xFFE8DADD, false);
+            Fonts.draw(context, Fonts.tr("module." + m.key()), cx + 10, cy + 10, 0xFFE8DADD);
             if (!m.options().isEmpty()) {
                 // три точки: открыть настройки
                 for (int d = 0; d < 3; d++) Ui.circle(context, cx + cardW() - 46, cy + 9 + d * 5, 1.4f, 0xFFB89AA0);
             }
-            toggle(context, cx + cardW() - 34, cy + 8, m.on().getAsBoolean(), accent);
+            if (m.on() == null) {
+                Fonts.drawBold(context, ">", cx + cardW() - 20, cy + 10, accent);
+            } else {
+                toggle(context, cx + cardW() - 34, cy + 8, m.on().getAsBoolean(), accent);
+            }
         }
         context.disableScissor();
     }
@@ -230,8 +229,8 @@ public class DragonScreen extends Screen {
     private void settings(DrawContext context, int mouseX, int mouseY, float delta, int accent) {
         int x = contentX(), y = contentY(), w = optionW();
         Ui.round(context, x, y, w, 18, 6, Shapes.alpha(accent, 0.35f));
-        context.drawText(textRenderer, "<", x + 8, y + 5, 0xFFFFFFFF, false);
-        context.drawText(textRenderer, tr("module." + opened.key()), x + 20, y + 5, 0xFFFFFFFF, false);
+        Fonts.drawBold(context, "<", x + 8, y + 5, 0xFFFFFFFF);
+        Fonts.drawBold(context, Fonts.tr("module." + opened.key()), x + 20, y + 5, 0xFFFFFFFF);
 
         boolean dragon = opened.key().equals("dragon");
         int listY = y + 22;
@@ -241,17 +240,17 @@ public class DragonScreen extends Screen {
         int row = listY - optionScroll;
         for (Option o : opened.options()) {
             Ui.round(context, x, row, w, ROW_H - 3, 6, 0xFF301E22);
-            context.drawText(textRenderer, tr("option." + o.key()), x + 8, row + 6, 0xFFE8DADD, false);
+            Fonts.draw(context, Fonts.tr("option." + o.key()), x + 8, row + 6, 0xFFE8DADD);
             if (o.slider() == null) {
-                Text value = o.value().get();
-                int vw = textRenderer.getWidth(value) + 14;
+                String value = o.value().get().getString();
+                int vw = Fonts.width(value) + 14;
                 Ui.round(context, x + w - vw - 4, row + 3, vw, 13, 6, Shapes.alpha(accent, 0.45f));
-                context.drawText(textRenderer, value, x + w - vw + 3, row + 6, 0xFFFFFFFF, false);
+                Fonts.draw(context, value, x + w - vw + 3, row + 6, 0xFFFFFFFF);
             } else {
                 Slider s = o.slider();
                 int bx = x + w - 92;
                 float part = (s.get().getAsInt() - s.min()) / (float) (s.max() - s.min());
-                context.drawText(textRenderer, o.value().get(), bx - 22, row + 6, 0xFFB89AA0, false);
+                Fonts.draw(context, o.value().get().getString(), bx - 22, row + 6, 0xFFB89AA0);
                 Ui.round(context, bx, row + 7, 84, 5, 2, 0xFF4A383D);
                 Ui.round(context, bx, row + 7, Math.max(5, Math.round(84 * part)), 5, 2, accent);
                 Ui.circle(context, bx + Math.round(84 * part), row + 9, 5, 0xFFF0EAF2);
@@ -263,8 +262,7 @@ public class DragonScreen extends Screen {
         if (dragon) {
             int ny = y + contentH() - 18;
             Ui.round(context, x, ny, w, 18, 6, 0x30FFFFFF);
-            name.setPosition(x + 8, ny + 5);
-            name.setWidth(w - 16);
+            name.draw(context, x + 8, ny + 5, w - 16);
         }
 
         int px = x + w + GAP;
@@ -285,13 +283,18 @@ public class DragonScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         double mx = click.x(), my = click.y();
         DragonConfig config = DragonConfig.get();
+        search.focused = inside(mx, my, contentX(), top() + 9, Math.max(40, accentX(0) - contentX() - 22), 18);
+        name.focused = opened != null && opened.key().equals("dragon")
+                && inside(mx, my, contentX(), contentY() + contentH() - 18, optionW(), 18);
+        if (search.focused || name.focused) return true;
 
         for (int i = 0; i < 3; i++) {
             if (inside(mx, my, left() + 8, top() + 36 + i * 34, 28, 28)) {
                 category = i;
                 opened = null;
                 scroll = 0;
-                search.setText("");
+                search.text = "";
+                query = "";
                 return true;
             }
         }
@@ -372,6 +375,16 @@ public class DragonScreen extends Screen {
             optionScroll -= (int) (vertical * 18);
         }
         return true;
+    }
+
+    @Override
+    public boolean charTyped(CharInput input) {
+        return search.type(input) || name.type(input) || super.charTyped(input);
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        return search.key(input) || name.key(input) || super.keyPressed(input);
     }
 
     @Override

@@ -46,6 +46,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
             }
             DragonState.tick(client);
             WorldVisuals.tick(client);
+            Targets.tick(client);
         });
 
         // Дракончик на плече и на голове (рисуется вместе с игроком)
@@ -59,13 +60,17 @@ public class ShoulderDragonClient implements ClientModInitializer {
         // Летающие дракончики и имя (рисуются в мире, видны и от первого лица)
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(FlyingDragonRenderer::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(WorldVisuals::render);
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(TargetEsp::render);
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(WorldVisuals::blockOutline);
 
         Hud.register();
 
         // пузырь в месте удара: только картинка, сам удар не меняется
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient() && player == MinecraftClient.getInstance().player) WorldVisuals.hit(entity);
+            if (world.isClient() && player == MinecraftClient.getInstance().player) {
+                WorldVisuals.hit(entity);
+                Targets.set(entity, 60);
+            }
             return ActionResult.PASS;
         });
     }

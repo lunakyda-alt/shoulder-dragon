@@ -1,0 +1,52 @@
+package com.example.shoulderdragon;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+
+/** Свой шрифт мода (Open Sans) вместо пиксельного шрифта игры. */
+public final class Fonts {
+    private static final Style REGULAR = style("ui");
+    private static final Style BOLD = style("bold");
+
+    private static Style style(String name) {
+        return Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of(ShoulderDragonClient.MOD_ID, name)));
+    }
+
+    public static MutableText regular(String text) {
+        return Text.literal(text).setStyle(REGULAR);
+    }
+
+    public static MutableText bold(String text) {
+        return Text.literal(text).setStyle(BOLD);
+    }
+
+    private static int width(Text text) {
+        return MinecraftClient.getInstance().textRenderer.getWidth(text);
+    }
+
+    public static int width(String text) {
+        return width(regular(text));
+    }
+
+    public static int boldWidth(String text) {
+        return width(bold(text));
+    }
+
+    public static void draw(DrawContext context, String text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, regular(text), x, y, color, false);
+    }
+
+    public static void drawBold(DrawContext context, String text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, bold(text), x, y, color, false);
+    }
+
+    /** Перевод строки мода. */
+    public static String tr(String key, Object... args) {
+        return Text.translatable("screen.shoulderdragon." + key, args).getString();
+    }
+}

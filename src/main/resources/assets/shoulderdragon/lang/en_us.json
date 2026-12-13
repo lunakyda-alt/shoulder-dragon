@@ -83,5 +83,18 @@
   "screen.shoulderdragon.option.sleep": "Sleep",
   "screen.shoulderdragon.option.particles": "Particles",
   "screen.shoulderdragon.option.breath": "Breath",
-  "screen.shoulderdragon.option.sounds": "Sounds"
+  "screen.shoulderdragon.option.sounds": "Sounds",
+  "screen.shoulderdragon.module.targetesp": "Target ESP",
+  "screen.shoulderdragon.module.watermark": "Watermark",
+  "screen.shoulderdragon.module.arraylist": "Module list",
+  "screen.shoulderdragon.module.keystrokes": "Keystrokes",
+  "screen.shoulderdragon.module.armor": "Armor",
+  "screen.shoulderdragon.module.potions": "Potions",
+  "screen.shoulderdragon.module.targethud": "Target HUD",
+  "screen.shoulderdragon.module.edithud": "Move HUD",
+  "screen.shoulderdragon.option.espmode": "Marker style",
+  "screen.shoulderdragon.espmode.scan": "scan",
+  "screen.shoulderdragon.espmode.square": "square",
+  "screen.shoulderdragon.espmode.souls": "souls",
+  "screen.shoulderdragon.hud_hint": "Drag elements. Right click resets. Esc goes back"
 }

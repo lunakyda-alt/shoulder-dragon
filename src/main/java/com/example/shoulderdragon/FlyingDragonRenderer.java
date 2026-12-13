@@ -60,7 +60,7 @@ public class FlyingDragonRenderer {
 
             if (drawName) {
                 TextRenderer font = client.textRenderer;
-                Text name = Text.literal(config.name);
+                Text name = Fonts.bold(config.name);
                 matrices.push();
                 matrices.translate(pos.x - camera.x, pos.y - camera.y + 0.75 * config.size + 0.1 + index * 0.001,
                         pos.z - camera.z);

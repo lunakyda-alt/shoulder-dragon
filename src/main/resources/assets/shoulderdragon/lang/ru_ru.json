@@ -83,5 +83,18 @@
   "screen.shoulderdragon.option.sleep": "Сон",
   "screen.shoulderdragon.option.particles": "Частицы",
   "screen.shoulderdragon.option.breath": "Дыхание",
-  "screen.shoulderdragon.option.sounds": "Звуки"
+  "screen.shoulderdragon.option.sounds": "Звуки",
+  "screen.shoulderdragon.module.targetesp": "Target ESP",
+  "screen.shoulderdragon.module.watermark": "Водяной знак",
+  "screen.shoulderdragon.module.arraylist": "Список функций",
+  "screen.shoulderdragon.module.keystrokes": "Клавиши",
+  "screen.shoulderdragon.module.armor": "Броня",
+  "screen.shoulderdragon.module.potions": "Эффекты зелий",
+  "screen.shoulderdragon.module.targethud": "Target HUD",
+  "screen.shoulderdragon.module.edithud": "Переместить HUD",
+  "screen.shoulderdragon.option.espmode": "Вид метки",
+  "screen.shoulderdragon.espmode.scan": "скан",
+  "screen.shoulderdragon.espmode.square": "квадрат",
+  "screen.shoulderdragon.espmode.souls": "призраки",
+  "screen.shoulderdragon.hud_hint": "Тяни элементы мышкой. Правый клик: на место. Esc: назад"
 }
