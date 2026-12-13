@@ -1,0 +1,14 @@
+{
+  "key.shoulderdragon.menu": "Dragon menu",
+  "category.shoulderdragon": "Shoulder Dragon",
+  "screen.shoulderdragon.title": "Cosmetics: dragon",
+  "screen.shoulderdragon.enabled": "Dragon: %s",
+  "screen.shoulderdragon.place": "Place: %s",
+  "screen.shoulderdragon.place.shoulder": "shoulder",
+  "screen.shoulderdragon.place.head": "head",
+  "screen.shoulderdragon.place.fly": "flying",
+  "screen.shoulderdragon.side": "Shoulder: %s",
+  "screen.shoulderdragon.side.left": "left",
+  "screen.shoulderdragon.side.right": "right",
+  "screen.shoulderdragon.size": "Size: %s%%"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "shoulderdragon",
+  "version": "${version}",
+  "name": "Shoulder Dragon",
+  "description": "Маленький дракончик Края на плече, голове или в полёте. Меню на J.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.shoulderdragon.ShoulderDragonClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

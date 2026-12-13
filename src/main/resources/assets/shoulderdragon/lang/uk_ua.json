@@ -1,0 +1,14 @@
+{
+  "key.shoulderdragon.menu": "Меню дракончика",
+  "category.shoulderdragon": "Дракончик на плечі",
+  "screen.shoulderdragon.title": "Косметика: дракончик",
+  "screen.shoulderdragon.enabled": "Дракончик: %s",
+  "screen.shoulderdragon.place": "Де: %s",
+  "screen.shoulderdragon.place.shoulder": "на плечі",
+  "screen.shoulderdragon.place.head": "на голові",
+  "screen.shoulderdragon.place.fly": "літає",
+  "screen.shoulderdragon.side": "Плече: %s",
+  "screen.shoulderdragon.side.left": "ліве",
+  "screen.shoulderdragon.side.right": "праве",
+  "screen.shoulderdragon.size": "Розмір: %s%%"
+}
