@@ -2,9 +2,7 @@ package com.example.shoulderdragon;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -29,7 +27,6 @@ public final class DragonState {
     private static String phrase;
     private static int phraseTicks;
     private static int breathTimer = 200;
-    private static int soundTimer = 500;
 
     /** Эмоция по клавише: та, что выбрана в меню. */
     public static void emote(ClientPlayerEntity player) {
@@ -44,7 +41,6 @@ public final class DragonState {
         happyStart = player.age;
         stillTicks = 0;
         say(newMood);
-        if (DragonConfig.get().sounds) chirp(newMood == 2 ? 1.2f : 2.0f, 0.15f);
     }
 
     public static int mood() {
@@ -149,18 +145,9 @@ public final class DragonState {
             }
         }
 
-        if (--soundTimer <= 0) {
-            soundTimer = 500 + RANDOM.nextInt(500);
-            if (config.sounds && !sleeping) chirp(1.9f, 0.08f);
-        }
     }
 
     private static double jitter() {
         return (RANDOM.nextDouble() - 0.5) * 0.2;
-    }
-
-    private static void chirp(float pitch, float volume) {
-        MinecraftClient.getInstance().getSoundManager()
-                .play(PositionedSoundInstance.ui(SoundEvents.ENTITY_ENDER_DRAGON_AMBIENT, pitch, volume));
     }
 }

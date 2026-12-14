@@ -43,8 +43,8 @@ public final class Winter {
         }
     }
 
-    /** sides: с каких сторон рядом нет снега и нужен бортик. */
-    private record Cover(BlockPos pos, int light, int sides) {}
+    /** Один блок под снегом: высоты в сетке 3x3 (углы, середины краёв, центр), по строкам z. */
+    private record Cover(BlockPos pos, int light, float[] h) {}
 
     private record Step(double x, double y, double z, float yaw, int born) {}
 
@@ -52,10 +52,15 @@ public final class Winter {
     private static final List<Mote> MOTES = new ArrayList<>();
     private static final List<Cover> COVER = new ArrayList<>();
     private static final List<Step> STEPS = new ArrayList<>();
-    private static final float DEPTH = 0.1f;
+    private static final float DEPTH = 0.12f;
     private static final Set<BlockPos> SNOWED = new HashSet<>();
     private static final ArrayDeque<Vec3d> TRAIL = new ArrayDeque<>();
-    private static final Identifier SNOW_TEXTURE = Identifier.ofVanilla("textures/block/snow.png");
+    private static final Identifier SNOW_TEXTURE =
+            Identifier.of(ShoulderDragonClient.MOD_ID, "textures/entity/snow.png");
+    private static final int RADIUS = 22;
+    private static final float EDGE = 0.012f;
+    private static BlockPos coveredAt;
+    private static int coveredTick;
     private static int ticks;
     private static double walked;
     private static Vec3d last = Vec3d.ZERO;
@@ -69,6 +74,8 @@ public final class Winter {
             COVER.clear();
             STEPS.clear();
             TRAIL.clear();
+            SNOWED.clear();
+            coveredAt = null;
             return;
         }
         if (client.isPaused()) return;
@@ -84,8 +91,8 @@ public final class Winter {
         }
 
         if (config.snow) {
-            for (int i = 0; i < 9; i++) spawn(client, Kind.SNOW, 18, 0, 11, 240);
-            spawn(client, Kind.CRYSTAL, 9, 0, 7, 240);
+            for (int i = 0; i < 4; i++) spawn(client, Kind.SNOW, 14, 0, 10, 200);
+            if (ticks % 3 == 0) spawn(client, Kind.CRYSTAL, 8, 0, 6, 200);
         }
         if (config.petals) spawn(client, Kind.PETAL, 12, 2, 8, 220);
         if (config.fireflies && ticks % 4 == 0) spawn(client, Kind.FIREFLY, 10, 0, 3, 160);
@@ -152,15 +159,23 @@ public final class Winter {
             if (++m.age > m.life || landed) it.remove();
         }
 
-        if (config.snowCover && ticks % 15 == 0) cover(client, player);
-        if (!config.snowCover) {
+        if (config.snowCover) {
+            // пересчитываем, только когда отошёл или прошло несколько секунд
+            if (coveredAt == null || COVER.isEmpty() && ticks - coveredTick > 40 || ticks - coveredTick > 100
+                    || !coveredAt.isWithinDistance(player.getBlockPos(), 4)) {
+                coveredAt = player.getBlockPos();
+                coveredTick = ticks;
+                cover(client, player);
+            }
+        } else {
             COVER.clear();
             SNOWED.clear();
+            coveredAt = null;
         }
     }
 
     private static void spawn(MinecraftClient client, Kind kind, double radius, double low, double high, int life) {
-        if (MOTES.size() > 2400) return;
+        if (MOTES.size() > 900) return;
         double x = client.player.getX() + (RANDOM.nextDouble() - 0.5) * radius * 2;
         double y = client.player.getY() + low + RANDOM.nextDouble() * (high - low);
         double z = client.player.getZ() + (RANDOM.nextDouble() - 0.5) * radius * 2;
@@ -172,7 +187,7 @@ public final class Winter {
     private static void cover(MinecraftClient client, ClientPlayerEntity player) {
         COVER.clear();
         SNOWED.clear();
-        int radius = 28;
+        int radius = RADIUS;
         List<BlockPos> found = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
@@ -191,32 +206,44 @@ public final class Winter {
         }
         SNOWED.addAll(found);
         for (BlockPos pos : found) {
-            int sides = 0;
-            if (!SNOWED.contains(pos.north())) sides |= 1;
-            if (!SNOWED.contains(pos.south())) sides |= 2;
-            if (!SNOWED.contains(pos.west())) sides |= 4;
-            if (!SNOWED.contains(pos.east())) sides |= 8;
-            COVER.add(new Cover(pos, WorldRenderer.getLightmapCoordinates(client.world, pos), sides));
+            float[] h = new float[9];
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) h[j * 3 + i] = height(pos, i, j);
+            }
+            COVER.add(new Cover(pos, WorldRenderer.getLightmapCoordinates(client.world, pos), h));
         }
     }
 
-    private static void quad(VertexConsumer buffer, MatrixStack.Entry entry, int color, int light, float v0,
-                             float x1, float y1, float z1, float x2, float y2, float z2,
-                             float x3, float y3, float z3, float x4, float y4, float z4) {
-        Shapes.textured(buffer, entry, x1, y1, z1, 0, v0, color, light);
-        Shapes.textured(buffer, entry, x2, y2, z2, 0, 1, color, light);
-        Shapes.textured(buffer, entry, x3, y3, z3, 1, 1, color, light);
-        Shapes.textured(buffer, entry, x4, y4, z4, 1, v0, color, light);
+    /** Высота снега в точке сетки блока: у открытого края спадает к земле, внутри лежит волнами. */
+    private static float height(BlockPos pos, int i, int j) {
+        for (int dx = i == 0 ? -1 : 0; dx <= (i == 2 ? 1 : 0); dx++) {
+            for (int dz = j == 0 ? -1 : 0; dz <= (j == 2 ? 1 : 0); dz++) {
+                if ((dx != 0 || dz != 0) && !SNOWED.contains(pos.add(dx, 0, dz))) return EDGE;
+            }
+        }
+        double x = pos.getX() + i / 2.0, z = pos.getZ() + j / 2.0;
+        double wave = Math.sin(x * 1.3 + z * 0.4) * Math.cos(z * 1.1 - x * 0.3) + 0.5 * Math.sin(x * 2.9 + z * 2.3);
+        return (float) (0.11 + 0.035 * wave);
     }
 
-    /** Крупные снежинки с узором рисуются отдельной текстурой и вращаются. */
+    private static void snow(VertexConsumer buffer, MatrixStack.Entry entry, Cover c, float x, float y, float z,
+                             int i, int j) {
+        float height = c.h()[j * 3 + i];
+        // текстура тянется на 8 блоков, поэтому узор не повторяется на каждом
+        float u = (Math.floorMod(c.pos().getX(), 8) + i / 2f) / 8f;
+        float v = (Math.floorMod(c.pos().getZ(), 8) + j / 2f) / 8f;
+        int color = DragonMesh.mix(0xFFD3DEF2, 0xFFFFFFFF, MathHelper.clamp(height / 0.12f, 0f, 1f));
+        Shapes.textured(buffer, entry, x + i / 2f, y + height, z + j / 2f, u, v, color, c.light());
+    }
+
     private static void motes(WorldRenderContext context, MatrixStack matrices, Vec3d camera, float tickDelta,
                               RenderLayer layer, boolean crystals) {
-        MinecraftClient client = MinecraftClient.getInstance();
         VertexConsumer buffer = context.consumers().getBuffer(layer);
+        MatrixStack.Entry entry = matrices.peek();
+        Shapes.Facing facing = new Shapes.Facing();
         for (Mote m : MOTES) {
             if ((m.kind == Kind.CRYSTAL) != crystals) continue;
-            float fade = Math.min(1f, Math.min(m.age, m.life - m.age) / 10f);
+            float fade = Math.min(1f, Math.min(m.age, m.life - m.age) / 20f);
             int color = switch (m.kind) {
                 case SNOW -> 0xFFFFFFFF;
                 case CRYSTAL -> 0xFFEAF6FF;
@@ -224,21 +251,20 @@ public final class Winter {
                 case PETAL -> 0xFFFFAFCB;
                 case FIREFLY -> 0xFFE8FF70;
             };
+            // у каждой снежинки свой размер: мелкие и крупные дают глубину
+            float own = (m.life + System.identityHashCode(m) % 97) % 11 / 10f;
             float size = switch (m.kind) {
-                case SNOW -> 0.018f + (m.life * 7 + (int) (m.x * 13 % 5 + 5)) % 5 * 0.001f;
-                case CRYSTAL -> 0.075f;
+                case SNOW -> 0.016f + own * own * 0.034f;
+                case CRYSTAL -> 0.07f + own * 0.04f;
                 case SPARKLE -> 0.05f;
                 case PETAL -> 0.06f;
                 case FIREFLY -> 0.06f + 0.02f * MathHelper.sin((m.age + tickDelta) * 0.2f);
             };
-            matrices.push();
-            matrices.translate(MathHelper.lerp(tickDelta, m.px, m.x) - camera.x,
-                    MathHelper.lerp(tickDelta, m.py, m.y) - camera.y,
-                    MathHelper.lerp(tickDelta, m.pz, m.z) - camera.z);
-            matrices.multiply(client.gameRenderer.getCamera().getRotation());
-            if (crystals) matrices.multiply(RotationAxis.POSITIVE_Z.rotation((m.age + tickDelta) * 0.03f));
-            Shapes.sprite(buffer, matrices.peek(), size, Shapes.alpha(color, fade));
-            matrices.pop();
+            float turn = crystals || m.kind == Kind.PETAL ? (m.age + tickDelta) * 0.025f + own * 6f : 0;
+            facing.sprite(buffer, entry, (float) (MathHelper.lerp(tickDelta, m.px, m.x) - camera.x),
+                    (float) (MathHelper.lerp(tickDelta, m.py, m.y) - camera.y),
+                    (float) (MathHelper.lerp(tickDelta, m.pz, m.z) - camera.z),
+                    size, turn, Shapes.alpha(color, fade * (m.kind == Kind.SNOW ? 0.92f : 1f)));
         }
     }
 
@@ -250,19 +276,23 @@ public final class Winter {
         MatrixStack matrices = context.matrices();
 
         if (!COVER.isEmpty()) {
-            VertexConsumer buffer = context.consumers().getBuffer(RenderLayers.entityTranslucent(SNOW_TEXTURE));
+            // непрозрачный слой: его не надо сортировать каждый кадр
+            VertexConsumer buffer = context.consumers().getBuffer(RenderLayers.entitySolid(SNOW_TEXTURE));
             MatrixStack.Entry entry = matrices.peek();
-            int top = 0xFFFFFFFF, side = 0xFFD5DEEC;
-            float cut = 1f - DEPTH;
+            var forward = client.gameRenderer.getCamera().getRotation().transform(new org.joml.Vector3f(0, 0, -1));
             for (Cover c : COVER) {
                 float x = (float) (c.pos().getX() - camera.x), y = (float) (c.pos().getY() - camera.y),
-                        z = (float) (c.pos().getZ() - camera.z), h = y + DEPTH, l = y + 0.002f;
-                int light = c.light();
-                quad(buffer, entry, top, light, 0, x, h, z, x, h, z + 1, x + 1, h, z + 1, x + 1, h, z);
-                if ((c.sides() & 1) != 0) quad(buffer, entry, side, light, cut, x + 1, h, z, x + 1, l, z, x, l, z, x, h, z);
-                if ((c.sides() & 2) != 0) quad(buffer, entry, side, light, cut, x, h, z + 1, x, l, z + 1, x + 1, l, z + 1, x + 1, h, z + 1);
-                if ((c.sides() & 4) != 0) quad(buffer, entry, side, light, cut, x, h, z, x, l, z, x, l, z + 1, x, h, z + 1);
-                if ((c.sides() & 8) != 0) quad(buffer, entry, side, light, cut, x + 1, h, z + 1, x + 1, l, z + 1, x + 1, l, z, x + 1, h, z);
+                        z = (float) (c.pos().getZ() - camera.z);
+                // то, что за спиной, не рисуем
+                if ((x + 0.5f) * forward.x + y * forward.y + (z + 0.5f) * forward.z < -2.5f) continue;
+                for (int j = 0; j < 2; j++) {
+                    for (int i = 0; i < 2; i++) {
+                        snow(buffer, entry, c, x, y, z, i, j);
+                        snow(buffer, entry, c, x, y, z, i, j + 1);
+                        snow(buffer, entry, c, x, y, z, i + 1, j + 1);
+                        snow(buffer, entry, c, x, y, z, i + 1, j);
+                    }
+                }
             }
         }
 
@@ -307,7 +337,7 @@ public final class Winter {
         }
 
         if (!MOTES.isEmpty()) {
-            motes(context, matrices, camera, tickDelta, Shapes.layer("glow"), false);
+            motes(context, matrices, camera, tickDelta, Shapes.layer("flake"), false);
             motes(context, matrices, camera, tickDelta, Shapes.layer("crystal"), true);
         }
     }

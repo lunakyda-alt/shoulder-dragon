@@ -27,12 +27,11 @@ public final class Modules {
     /** on == null: это просто кнопка. */
     public record Module(String key, int category, BooleanSupplier on, Runnable toggle, List<Option> options) {}
 
-    /** Переключить функцию: со звуком и всплывающим сообщением. */
+    /** Переключить функцию и показать всплывающее сообщение. */
     public static void toggle(Module m) {
         m.toggle().run();
         if (m.on() != null) {
             boolean on = m.on().getAsBoolean();
-            Sfx.play(on ? "enable" : "disable", 1f);
             Notices.add(Fonts.tr("module." + m.key()), on);
         }
     }
@@ -91,8 +90,7 @@ public final class Modules {
                 flag("autofly", () -> c.autoFly, v -> c.autoFly = v),
                 flag("sleep", () -> c.sleep, v -> c.sleep = v),
                 flag("particles", () -> c.particles, v -> c.particles = v),
-                flag("breath", () -> c.breath, v -> c.breath = v),
-                flag("sounds", () -> c.sounds, v -> c.sounds = v));
+                flag("breath", () -> c.breath, v -> c.breath = v));
         add(m, "chinahat", COSMETIC, () -> c.chinaHat, v -> c.chinaHat = v);
         add(m, "emotes", COSMETIC, () -> c.phrases, v -> c.phrases = v,
                 choice("emote", "emote", () -> c.emote, v -> c.emote = v));
@@ -134,8 +132,6 @@ public final class Modules {
                 button("friends", () -> String.valueOf(c.friends.size()), () -> { }),
                 button("clearfriends", () -> "x", c.friends::clear));
 
-        add(m, "modsounds", OTHER, () -> c.modSounds, v -> c.modSounds = v,
-                slider("volume", 0, 100, () -> c.volume, v -> c.volume = v));
         add(m, "testplayer", OTHER, TestDummy::enabled, v -> TestDummy.toggle());
         m.add(new Module("edithud", OTHER, null,
                 () -> MinecraftClient.getInstance().setScreen(new HudEditScreen()), List.of()));

@@ -1,7 +1,6 @@
 package com.example.shoulderdragon;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -31,8 +30,7 @@ public final class HitFx {
         long now = System.currentTimeMillis();
         BURSTS.removeIf(b -> now - b.born() > LIFE);
         if (BURSTS.isEmpty()) return;
-        MinecraftClient client = MinecraftClient.getInstance();
-        var view = client.gameRenderer.getCamera().getRotation();
+        Shapes.Facing facing = new Shapes.Facing();
         Vec3d camera = context.worldState().cameraRenderState.pos;
         MatrixStack matrices = context.matrices();
         VertexConsumer buffer = context.consumers().getBuffer(Shapes.layer("glow"));
@@ -49,15 +47,11 @@ public final class HitFx {
                 // искра с коротким хвостом
                 for (int k = 0; k < 3; k++) {
                     double at = reach * Math.max(0, go - k * 0.07);
-                    matrices.push();
-                    matrices.translate(burst.pos().x + x * at - camera.x,
-                            burst.pos().y + y * at - t * t * 0.5 - camera.y,
-                            burst.pos().z + z * at - camera.z);
-                    matrices.multiply(view);
-                    Shapes.sprite(buffer, matrices.peek(), 0.06f * (1f - t) + 0.012f - k * 0.008f,
+                    facing.sprite(buffer, matrices.peek(), (float) (burst.pos().x + x * at - camera.x),
+                            (float) (burst.pos().y + y * at - t * t * 0.5 - camera.y),
+                            (float) (burst.pos().z + z * at - camera.z), 0.06f * (1f - t) + 0.012f - k * 0.008f, 0,
                             Shapes.alpha(DragonMesh.mix(accent, 0xFFFFFFFF, 0.6f - k * 0.25f),
                                     (1f - t) * (1f - k * 0.3f)));
-                    matrices.pop();
                 }
             }
         }

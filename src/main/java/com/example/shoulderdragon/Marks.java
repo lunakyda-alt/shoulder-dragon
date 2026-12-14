@@ -14,12 +14,12 @@ public final class Marks {
     public static List<Dot> ring(float time, float width, float height) {
         List<Dot> dots = new ArrayList<>();
         float radius = width * 0.72f + 0.08f;
-        for (int layer = 0; layer < 8; layer++) {
+        for (int layer = 0; layer < 6; layer++) {
             float phase = time * 2.4f - layer * 0.085f;
             float y = height * (0.5f - 0.5f * cos(phase));
-            float fade = 1f - layer / 8f;
-            for (int i = 0; i < 90; i++) {
-                float a = TAU * i / 90 + time * 1.3f;
+            float fade = 1f - layer / 6f;
+            for (int i = 0; i < 60; i++) {
+                float a = TAU * i / 60 + time * 1.3f;
                 dots.add(new Dot(cos(a) * radius, y, sin(a) * radius, 0.035f + 0.045f * fade,
                         layer == 0 ? 0.95f : 0.4f * fade * fade, layer == 0 ? 0.35f : 0f));
             }
@@ -83,8 +83,8 @@ public final class Marks {
             float life = (time * 0.8f + wave / 3f) % 1f;
             float radius = width * (0.4f + 1.7f * life);
             float fade = (1f - life) * Math.min(1f, life * 6f);
-            for (int i = 0; i < 110; i++) {
-                float a = TAU * i / 110;
+            for (int i = 0; i < 72; i++) {
+                float a = TAU * i / 72;
                 dots.add(new Dot(cos(a) * radius, 0.06f + life * 0.25f, sin(a) * radius,
                         0.075f - 0.035f * life, fade, 0.2f * fade));
             }

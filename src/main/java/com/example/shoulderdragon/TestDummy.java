@@ -4,12 +4,10 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.MathHelper;
 
 import java.util.UUID;
@@ -83,8 +81,6 @@ public final class TestDummy {
         if (dummy == null || !dummy.isAlive()) return;
         dummy.hurtTime = dummy.maxHurtTime = 10;
         dummy.setHealth(Math.max(0f, dummy.getHealth() - 4f));
-        MinecraftClient.getInstance().getSoundManager()
-                .play(PositionedSoundInstance.ui(SoundEvents.ENTITY_PLAYER_HURT, 1f, 0.6f));
     }
 
     private static void remove(MinecraftClient client) {

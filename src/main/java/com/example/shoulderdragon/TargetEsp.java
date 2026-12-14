@@ -71,15 +71,12 @@ public final class TargetEsp {
 
     /** Светящиеся точки, каждая повёрнута к камере. */
     private static void glow(WorldRenderContext context, MatrixStack matrices, List<Marks.Dot> dots, int color) {
-        var view = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+        Shapes.Facing facing = new Shapes.Facing();
+        MatrixStack.Entry entry = matrices.peek();
         VertexConsumer buffer = context.consumers().getBuffer(Shapes.layer("glow"));
         for (Marks.Dot dot : dots) {
-            matrices.push();
-            matrices.translate(dot.x(), dot.y(), dot.z());
-            matrices.multiply(view);
-            Shapes.sprite(buffer, matrices.peek(), dot.size(),
+            facing.sprite(buffer, entry, dot.x(), dot.y(), dot.z(), dot.size(), 0,
                     Shapes.alpha(DragonMesh.mix(color, 0xFFFFFFFF, dot.white()), dot.alpha()));
-            matrices.pop();
         }
     }
 

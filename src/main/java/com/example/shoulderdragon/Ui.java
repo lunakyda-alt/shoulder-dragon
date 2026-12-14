@@ -1,10 +1,27 @@
 package com.example.shoulderdragon;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.Identifier;
 
-/** Гладкие фигуры: считаются по настоящим пикселям экрана, со сглаживанием краёв. */
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Гладкие фигуры. Круг или значок один раз рисуется в картинку в настоящих пикселях экрана,
+ * а дальше выводится одним прямоугольником. Сотни мелких fill() в GUI Minecraft сильно роняют FPS.
+ */
 public final class Ui {
+    private record Shape(float[] icon, int size, int thickness) {}
+
+    private record Texture(Identifier id, int size) {}
+
+    private static final Map<Shape, Texture> CACHE = new HashMap<>();
+    private static int made;
+
     private static int begin(DrawContext context) {
         int scale = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
         context.getMatrices().pushMatrix();
@@ -12,35 +29,61 @@ public final class Ui {
         return scale;
     }
 
-    private static int fade(int color, float coverage) {
-        return (color & 0xFFFFFF) | (Math.round((color >>> 24) * Math.min(1f, coverage)) << 24);
+    /** Насколько пиксель (x, y) закрыт фигурой: от 0 до 1. */
+    private interface Coverage {
+        float at(int x, int y);
+    }
+
+    private static Texture texture(Shape key, int size, Coverage coverage) {
+        Texture texture = CACHE.get(key);
+        if (texture != null) return texture;
+        NativeImage image = new NativeImage(size, size, false);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int alpha = Math.round(Math.max(0f, Math.min(1f, coverage.at(x, y))) * 255);
+                image.setColorArgb(x, y, alpha << 24 | 0xFFFFFF);
+            }
+        }
+        Identifier id = Identifier.of(ShoulderDragonClient.MOD_ID, "shape/" + made++);
+        MinecraftClient.getInstance().getTextureManager()
+                .registerTexture(id, new NativeImageBackedTexture(id::toString, image));
+        texture = new Texture(id, size);
+        CACHE.put(key, texture);
+        return texture;
+    }
+
+    /** Круг радиуса r в картинке 2r x 2r. */
+    private static Texture disc(int r) {
+        return texture(new Shape(null, r, 0), r * 2,
+                (x, y) -> r - (float) Math.hypot(x + 0.5f - r, y + 0.5f - r) + 0.5f);
+    }
+
+    /** Четверть круга: right и bottom выбирают, какой это угол. */
+    private static void corner(DrawContext context, Texture disc, int x, int y, boolean right, boolean bottom,
+                               int color) {
+        int r = disc.size() / 2;
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, disc.id(), x, y, right ? r : 0, bottom ? r : 0,
+                r, r, disc.size(), disc.size(), color);
     }
 
     public static void round(DrawContext context, int x, int y, int w, int h, int radius, int color) {
         int s = begin(context);
         int px = x * s, py = y * s, pw = w * s, ph = h * s;
         int r = Math.min(radius * s, Math.min(pw, ph) / 2);
-        for (int i = 0; i < r; i++) {
-            // четыре пробы на строку дают ровный край и на пологой, и на крутой части дуги
-            double[] edge = new double[4];
-            for (int k = 0; k < 4; k++) {
-                double dy = r - (i + (k + 0.5) / 4);
-                edge[k] = r - Math.sqrt(Math.max(0, r * r - dy * dy));
-            }
-            int first = (int) Math.floor(edge[3]);
-            int solid = (int) Math.ceil(edge[0]);
-            for (int row : new int[] {py + i, py + ph - 1 - i}) {
-                for (int column = first; column < solid; column++) {
-                    double cover = 0;
-                    for (double e : edge) cover += Math.max(0, Math.min(1, column + 1 - e));
-                    int c = fade(color, (float) (cover / 4));
-                    context.fill(px + column, row, px + column + 1, row + 1, c);
-                    context.fill(px + pw - column - 1, row, px + pw - column, row + 1, c);
-                }
-                context.fill(px + solid, row, px + pw - solid, row + 1, color);
+        if (r <= 0) {
+            context.fill(px, py, px + pw, py + ph, color);
+        } else {
+            Texture disc = disc(r);
+            corner(context, disc, px, py, false, false, color);
+            corner(context, disc, px + pw - r, py, true, false, color);
+            corner(context, disc, px, py + ph - r, false, true, color);
+            corner(context, disc, px + pw - r, py + ph - r, true, true, color);
+            if (pw > r * 2) context.fill(px + r, py, px + pw - r, py + ph, color);
+            if (ph > r * 2) {
+                context.fill(px, py + r, px + r, py + ph - r, color);
+                context.fill(px + pw - r, py + r, px + pw, py + ph - r, color);
             }
         }
-        context.fill(px, py + r, px + pw, py + ph - r, color);
         context.getMatrices().popMatrix();
     }
 
@@ -49,68 +92,52 @@ public final class Ui {
         int s = begin(context);
         int px = x * s, py = y * s, pw = w * s, ph = h * s;
         int r = Math.min(radius * s, Math.min(pw, ph) / 2);
-        for (int i = 0; i < pw; i++) {
-            float t = pw <= 1 ? 0 : i / (float) (pw - 1);
-            int color = blend(from, to, t);
-            double inset = 0;
-            double side = i < r ? r - i - 0.5 : i >= pw - r ? i - (pw - r) + 0.5 : 0;
-            if (side > 0) inset = r - Math.sqrt(Math.max(0, r * r - side * side));
-            int full = (int) Math.ceil(inset);
-            if (full > inset) {
-                int edge = fade(color, (float) (full - inset));
-                context.fill(px + i, py + full - 1, px + i + 1, py + full, edge);
-                context.fill(px + i, py + ph - full, px + i + 1, py + ph - full + 1, edge);
+        if (r > 0) {
+            Texture disc = disc(r);
+            corner(context, disc, px, py, false, false, from);
+            corner(context, disc, px, py + ph - r, false, true, from);
+            corner(context, disc, px + pw - r, py, true, false, to);
+            corner(context, disc, px + pw - r, py + ph - r, true, true, to);
+            if (ph > r * 2) {
+                context.fill(px, py + r, px + r, py + ph - r, from);
+                context.fill(px + pw - r, py + r, px + pw, py + ph - r, to);
             }
-            context.fill(px + i, py + full, px + i + 1, py + ph - full, color);
+        }
+        if (pw > r * 2) {
+            // fillGradient идёт сверху вниз, поэтому поворачиваем его набок
+            context.getMatrices().translate(px + r, py + ph);
+            context.getMatrices().rotate((float) (-Math.PI / 2));
+            context.fillGradient(0, 0, ph, pw - r * 2, from, to);
         }
         context.getMatrices().popMatrix();
     }
 
-    private static int blend(int a, int b, float t) {
-        int out = 0;
-        for (int shift = 0; shift < 32; shift += 8) {
-            int from = a >>> shift & 255, to = b >>> shift & 255;
-            out |= Math.round(from + (to - from) * t) << shift;
-        }
-        return out;
-    }
-
     public static void circle(DrawContext context, int cx, int cy, float radius, int color) {
-        int r = Math.max(1, Math.round(radius));
-        round(context, cx - r, cy - r, r * 2, r * 2, r, color);
+        int s = begin(context);
+        int r = Math.max(1, Math.round(radius * s));
+        Texture disc = disc(r);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, disc.id(), cx * s - r, cy * s - r, 0, 0,
+                r * 2, r * 2, r * 2, r * 2, color);
+        context.getMatrices().popMatrix();
     }
 
-    /**
-     * Векторный значок. Отрезки заданы четвёрками x1, y1, x2, y2 в клетке 16x16,
-     * size задаёт размер клетки на экране.
-     */
+    /** Значок из отрезков в сетке 16x16. */
     public static void icon(DrawContext context, float[] lines, int x, int y, int size, float thickness, int color) {
         int s = begin(context);
-        float unit = size * s / 16f;
-        float half = thickness * unit / 2;
         int box = size * s;
-        for (int j = -2; j < box + 2; j++) {
-            int start = 0;
-            int last = 0;
-            for (int i = -2; i <= box + 2; i++) {
-                int c = 0;
-                if (i < box + 2) {
-                    float best = Float.MAX_VALUE;
-                    for (int k = 0; k + 3 < lines.length; k += 4) {
-                        best = Math.min(best, distance((i + 0.5f) / unit, (j + 0.5f) / unit,
-                                lines[k], lines[k + 1], lines[k + 2], lines[k + 3]) * unit);
-                    }
-                    float cover = half + 0.5f - best;
-                    if (cover > 0.03f) c = fade(color, Math.round(Math.min(1f, cover) * 8) / 8f);
-                }
-                // соседние пиксели одного цвета рисуются одним прямоугольником
-                if (c != last) {
-                    if (last != 0) context.fill(x * s + start, y * s + j, x * s + i, y * s + j + 1, last);
-                    start = i;
-                    last = c;
-                }
+        float unit = box / 16f;
+        float half = thickness * unit / 2f;
+        int margin = 2;
+        Texture texture = texture(new Shape(lines, box, Math.round(thickness * 10)), box + margin * 2, (i, j) -> {
+            float best = Float.MAX_VALUE;
+            for (int k = 0; k + 3 < lines.length; k += 4) {
+                best = Math.min(best, distance((i - margin + 0.5f) / unit, (j - margin + 0.5f) / unit,
+                        lines[k], lines[k + 1], lines[k + 2], lines[k + 3]) * unit);
             }
-        }
+            return half + 0.5f - best;
+        });
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, texture.id(), x * s - margin, y * s - margin, 0, 0,
+                texture.size(), texture.size(), texture.size(), texture.size(), color);
         context.getMatrices().popMatrix();
     }
 

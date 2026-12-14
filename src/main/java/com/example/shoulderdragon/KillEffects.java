@@ -9,8 +9,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -94,9 +92,6 @@ public final class KillEffects {
                             (RANDOM.nextDouble() - 0.5) * 0.4, (RANDOM.nextDouble() - 0.3) * 0.3,
                             (RANDOM.nextDouble() - 0.5) * 0.4);
                 }
-                if (DragonConfig.get().sounds) {
-                    client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.ENTITY_ITEM_PICKUP, 0.5f, 1f));
-                }
             }
             if (kill.age > (kill.dragon ? CLOUD_END : PARTICLES_END)) kills.remove();
         }
@@ -106,7 +101,6 @@ public final class KillEffects {
         DragonConfig config = DragonConfig.get();
         // тестовый игрок в счёт не идёт
         if (!TestDummy.is(target)) kills++;
-        Sfx.play("kill", 1f);
         if (config.enabled) DragonState.express(client.player, 5);
         if (config.killEffect == DragonConfig.KillEffect.OFF) return;
         Kill kill = new Kill();

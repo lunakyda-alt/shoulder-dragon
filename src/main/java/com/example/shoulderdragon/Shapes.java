@@ -1,11 +1,14 @@
 package com.example.shoulderdragon;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Vector3f;
 
 /** Светящиеся полупрозрачные фигуры для эффектов. */
 public final class Shapes {
@@ -34,6 +37,36 @@ public final class Shapes {
         textured(buffer, entry, half, -half, 0, 1, 1, color, 0xF000F0);
         textured(buffer, entry, half, half, 0, 1, 0, color, 0xF000F0);
         textured(buffer, entry, -half, half, 0, 0, 0, color, 0xF000F0);
+    }
+
+    /** Направления «вправо» и «вверх» камеры: считаются один раз за кадр на все частицы. */
+    public static final class Facing {
+        private final float rx, ry, rz, ux, uy, uz;
+
+        public Facing() {
+            var view = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+            Vector3f right = new Vector3f(1, 0, 0).rotate(view);
+            Vector3f up = new Vector3f(0, 1, 0).rotate(view);
+            rx = right.x;
+            ry = right.y;
+            rz = right.z;
+            ux = up.x;
+            uy = up.y;
+            uz = up.z;
+        }
+
+        /** Частица в точке (x, y, z); turn поворачивает её на этот угол. */
+        public void sprite(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z,
+                           float half, float turn, int color) {
+            float c = turn == 0 ? half : MathHelper.cos(turn) * half;
+            float s = turn == 0 ? 0 : MathHelper.sin(turn) * half;
+            float ax = rx * c + ux * s, ay = ry * c + uy * s, az = rz * c + uz * s;
+            float bx = ux * c - rx * s, by = uy * c - ry * s, bz = uz * c - rz * s;
+            textured(buffer, entry, x - ax - bx, y - ay - by, z - az - bz, 0, 1, color, 0xF000F0);
+            textured(buffer, entry, x + ax - bx, y + ay - by, z + az - bz, 1, 1, color, 0xF000F0);
+            textured(buffer, entry, x + ax + bx, y + ay + by, z + az + bz, 1, 0, color, 0xF000F0);
+            textured(buffer, entry, x - ax + bx, y - ay + by, z - az + bz, 0, 0, color, 0xF000F0);
+        }
     }
 
     public static void vertex(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z, int color) {

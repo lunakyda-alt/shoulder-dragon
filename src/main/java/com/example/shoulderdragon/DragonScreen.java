@@ -24,8 +24,8 @@ public class DragonScreen extends Screen {
 
     // разделы боковой колонки: 0..4 совпадают с Modules, дальше свои страницы
     private static final int FAVORITES = 5, CONFIGS = 6, THEMES = 7;
-    private static final int[] ORDER = {Modules.COMBAT, Modules.WORLD, Modules.SCREEN, Modules.COSMETIC,
-            CONFIGS, THEMES, Modules.OTHER, FAVORITES};
+    private static final int[] ORDER = {Modules.COMBAT, Modules.WORLD, Modules.SCREEN,
+            CONFIGS, THEMES, Modules.COSMETIC, Modules.OTHER, FAVORITES};
     private static final String[] NAMES = {"cosmetic", "world", "screen", "combat", "settings", "favorites",
             "configs", "themes"};
     private static final float[][] ICONS = {Ui.WING, Ui.MOUNTAIN, Ui.SCREEN, Ui.TARGET_ICON, Ui.GEAR, Ui.STAR,
@@ -186,13 +186,13 @@ public class DragonScreen extends Screen {
         Ui.gradient(context, x + 10, y + 10, 26, 26, 8, light(accent), accent);
         Ui.icon(context, Ui.WING, x + 14, y + 14, 18, 1.6f, 0xFFFFFFFF);
         Fonts.drawBold(context, "Dragon", x + 42, y + 14, TEXT);
-        Fonts.drawSmall(context, "4.1 RELEASE", x + 42, y + 26, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
+        Fonts.drawSmall(context, "4.2 RELEASE", x + 42, y + 26, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
 
         int step = h < 300 ? 17 : 21;
         int row = y + 42;
         for (int i = 0; i < ORDER.length; i++) {
-            if (i == 0 || i == 4 || i == 6) {
-                String label = Fonts.tr(i == 0 ? "section.modules" : i == 4 ? "section.settings" : "section.more");
+            if (i == 0 || i == 3 || i == 5) {
+                String label = Fonts.tr(i == 0 ? "section.modules" : i == 3 ? "section.settings" : "section.more");
                 Fonts.drawSmall(context, label, x + 12, row + 2, MUTED);
                 row += 12;
             }
@@ -454,8 +454,7 @@ public class DragonScreen extends Screen {
                     saved ? TEXT : MUTED);
             hit(x + w - bw * 2 - 14, y + 11, bw, 18, (mx, b) -> {
                 DragonConfig.saveSlot(number);
-                Sfx.play("enable", 1f);
-            });
+                });
             hit(x + w - bw - 8, y + 11, bw, 18, (mx, b) -> {
                 if (DragonConfig.loadSlot(number) && client != null) {
                     // настройки заменились целиком, поэтому меню открывается заново

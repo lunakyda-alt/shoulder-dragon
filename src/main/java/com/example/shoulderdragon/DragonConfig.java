@@ -52,7 +52,6 @@ public class DragonConfig {
     public boolean sleep = true;
     public boolean particles = true;
     public boolean breath = true;
-    public boolean sounds = true;
 
     // остальные визуальные функции
     public boolean chinaHat = false;
@@ -103,8 +102,6 @@ public class DragonConfig {
     public int theme = 10;
     public Map<String, Integer> binds = new HashMap<>();
 
-    public boolean modSounds = true;
-    public int volume = 60;
     public boolean hitEffect = true;
     public boolean inventoryHud = false;
     public boolean keysHud = false;

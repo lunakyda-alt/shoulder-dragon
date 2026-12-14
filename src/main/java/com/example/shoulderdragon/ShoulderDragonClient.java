@@ -42,7 +42,6 @@ public class ShoulderDragonClient implements ClientModInitializer {
             while (openMenu.wasPressed()) {
                 if (client.currentScreen == null && client.player != null) {
                     client.setScreen(new DragonScreen());
-                    Sfx.play("open", 1f);
                 }
             }
             while (happyKey.wasPressed()) {
@@ -86,7 +85,6 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 Targets.set(entity, 60, true);
                 if (entity instanceof LivingEntity struck) {
                     HitFx.add(struck);
-                    Sfx.play("hit", 0.95f + (float) Math.random() * 0.1f);
                 }
                 if (entity instanceof LivingEntity living) KillEffects.hit(living);
                 // тестовый игрок живёт только у тебя, серверу про удар не сообщаем
