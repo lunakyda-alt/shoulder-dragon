@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
@@ -81,13 +82,20 @@ public final class Hud {
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.of(ShoulderDragonClient.MOD_ID, "hud"), (context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
+            // не getDebugHud().shouldShowDebugHud(): с 1.21.9 он отвечает «да», даже когда включена
+            // всего одна постоянная отладочная надпись, и весь наш HUD пропадал
+            if (client.player == null || client.options.hudHidden || client.debugHudEntryList.isF3Enabled()) return;
             countClicks(client);
             if (client.currentScreen instanceof DragonScreen || client.currentScreen instanceof HudEditScreen
                     || client.currentScreen instanceof AmbienceScreen) return;
             overlays(context);
             Nametags.render(context);
             bubble(context);
+            if (client.currentScreen instanceof ChatScreen) {
+                ChatDrag.render(context);
+                return;
+            }
+            ChatDrag.stop();
             for (Element element : Element.values()) {
                 if (element.enabled()) draw(context, element, false);
             }

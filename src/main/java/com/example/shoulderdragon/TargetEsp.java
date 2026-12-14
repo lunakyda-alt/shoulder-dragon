@@ -7,10 +7,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.List;
 
 /** Метка на цели. Рисуется с учётом глубины, поэтому сквозь стены не видна. */
 public final class TargetEsp {
@@ -37,7 +35,6 @@ public final class TargetEsp {
         matrices.push();
         matrices.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
         switch (config.marker) {
-            case LIGHTNING -> lightning(context, matrices.peek(), camera.subtract(pos), width, height, time, color);
             case SCAN -> scan(buffer, matrices.peek(), width, height, time, color);
             case SQUARE -> {
                 // квадрат чуть ближе к камере, чтобы не застревал внутри модели
@@ -65,59 +62,6 @@ public final class TargetEsp {
             }
         }
         matrices.pop();
-    }
-
-    /** Молнии вокруг цели: цветной свет складывается с картинкой, сердцевина белая. */
-    private static void lightning(WorldRenderContext context, MatrixStack.Entry entry, Vec3d camera, float width,
-                                  float height, float time, int color) {
-        List<Bolts.Bolt> bolts = Bolts.make(time, width, height);
-        int glow = DragonMesh.mix(color, 0xFF6E46FF, 0.55f);
-
-        VertexConsumer core = context.consumers().getBuffer(Shapes.layer());
-        for (Bolts.Bolt bolt : bolts) {
-            ribbon(core, entry, camera, bolt, 0.026f, Shapes.alpha(glow, 0.55f * bolt.alpha()), 0);
-            ribbon(core, entry, camera, bolt, 0.009f, Shapes.alpha(0xFFF6F2FF, bolt.alpha()), 0.004);
-        }
-        VertexConsumer light = context.consumers().getBuffer(RenderLayers.lightning());
-        for (Bolts.Bolt bolt : bolts) {
-            flat(light, entry, camera, bolt, 0.075f, Shapes.alpha(glow, 0.2f * bolt.alpha()));
-            flat(light, entry, camera, bolt, 0.032f, Shapes.alpha(glow, 0.45f * bolt.alpha()));
-        }
-    }
-
-    /** Лента вдоль ломаной, повёрнутая к камере. */
-    private static void ribbon(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, Bolts.Bolt bolt,
-                               float width, int color, double lift) {
-        List<double[]> points = bolt.points();
-        for (int i = 0; i + 1 < points.size(); i++) {
-            Vec3d a = new Vec3d(points.get(i)[0], points.get(i)[1], points.get(i)[2]);
-            Vec3d b = new Vec3d(points.get(i + 1)[0], points.get(i + 1)[1], points.get(i + 1)[2]);
-            Vec3d toCamera = camera.subtract(a).normalize();
-            Vec3d side = b.subtract(a).crossProduct(toCamera).normalize().multiply(width * bolt.scale());
-            Vec3d toward = toCamera.multiply(lift);
-            point(buffer, entry, a.add(side).add(toward), color);
-            point(buffer, entry, a.subtract(side).add(toward), color);
-            point(buffer, entry, b.subtract(side).add(toward), color);
-            point(buffer, entry, b.add(side).add(toward), color);
-        }
-    }
-
-    /** То же для слоя свечения: у него только позиция и цвет. */
-    private static void flat(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, Bolts.Bolt bolt,
-                             float width, int color) {
-        List<double[]> points = bolt.points();
-        for (int i = 0; i + 1 < points.size(); i++) {
-            Vec3d a = new Vec3d(points.get(i)[0], points.get(i)[1], points.get(i)[2]);
-            Vec3d b = new Vec3d(points.get(i + 1)[0], points.get(i + 1)[1], points.get(i + 1)[2]);
-            Vec3d side = b.subtract(a).crossProduct(camera.subtract(a)).normalize().multiply(width * bolt.scale());
-            for (Vec3d p : new Vec3d[] {a.add(side), a.subtract(side), b.subtract(side), b.add(side)}) {
-                buffer.vertex(entry, (float) p.x, (float) p.y, (float) p.z).color(color);
-            }
-        }
-    }
-
-    private static void point(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d p, int color) {
-        Shapes.vertex(buffer, entry, (float) p.x, (float) p.y, (float) p.z, color);
     }
 
     /** Волнистое кольцо ездит вверх и вниз и оставляет за собой гаснущий шлейф. */

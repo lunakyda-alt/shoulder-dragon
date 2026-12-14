@@ -10,24 +10,35 @@ import net.minecraft.util.Identifier;
 
 /** Свой шрифт мода (Open Sans) вместо пиксельного шрифта игры. */
 public final class Fonts {
-    private static final Style REGULAR = style("ui");
-    private static final Style BOLD = style("bold");
+    private static final Style[] REGULAR = styles("ui");
+    private static final Style[] BOLD = styles("bold");
 
-    private static Style style(String name) {
-        return Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of(ShoulderDragonClient.MOD_ID, name)));
+    private static Style[] styles(String name) {
+        Style[] styles = new Style[6];
+        for (int i = 0; i < styles.length; i++) {
+            styles[i] = Style.EMPTY.withFont(new StyleSpriteSource.Font(
+                    Identifier.of(ShoulderDragonClient.MOD_ID, name + (i + 1))));
+        }
+        return styles;
+    }
+
+    /** Буквы растрируются ровно под масштаб интерфейса, иначе края получаются рваными. */
+    private static Style pick(Style[] styles) {
+        int scale = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
+        return styles[Math.max(1, Math.min(styles.length, scale)) - 1];
     }
 
     public static MutableText regular(String text) {
-        return Text.literal(text).setStyle(REGULAR);
+        return Text.literal(text).setStyle(pick(REGULAR));
     }
 
     public static MutableText bold(String text) {
-        return Text.literal(text).setStyle(BOLD);
+        return Text.literal(text).setStyle(pick(BOLD));
     }
 
     /** Чужой текст (например, ник с префиксом сервера) нашим шрифтом, цвета сохраняются. */
     public static MutableText styled(Text text) {
-        return Text.empty().setStyle(REGULAR).append(text);
+        return Text.empty().setStyle(pick(REGULAR)).append(text);
     }
 
     public static int width(Text text) {
