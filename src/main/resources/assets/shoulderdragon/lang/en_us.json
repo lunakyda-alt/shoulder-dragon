@@ -239,5 +239,11 @@
   "screen.shoulderdragon.theme.7": "Mint",
   "screen.shoulderdragon.theme.8": "Green",
   "screen.shoulderdragon.theme.9": "Red",
-  "screen.shoulderdragon.theme.10": "Blue"
+  "screen.shoulderdragon.theme.10": "Blue",
+  "screen.shoulderdragon.ambience.lights": "Lights on trees",
+  "screen.shoulderdragon.ambience.icicles": "Icicles",
+  "screen.shoulderdragon.ambience.blizzard": "Blizzard",
+  "screen.shoulderdragon.ambience.steam": "Breath steam",
+  "screen.shoulderdragon.ambience.aurora": "Aurora",
+  "screen.shoulderdragon.ambience.cold": "Cold haze"
 }

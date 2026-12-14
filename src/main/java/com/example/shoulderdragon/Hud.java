@@ -537,6 +537,11 @@ public final class Hud {
         DragonConfig c = DragonConfig.get();
         if (!c.ambience) return;
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
+        if (c.coldAir) {
+            // морозный воздух: синева сверху и белёсая дымка снизу
+            context.fillGradient(0, 0, w, h / 2, 0x50285AB4, 0x00285AB4);
+            context.fillGradient(0, h * 2 / 3, w, h, 0x00DCEBFF, 0x38DCEBFF);
+        }
         if (c.tint) context.fill(0, 0, w, h, Shapes.alpha(c.accentColor(), 0.08f));
         if (c.frost) {
             context.drawTexture(RenderPipelines.GUI_TEXTURED,

@@ -97,6 +97,12 @@ public class DragonConfig {
     public boolean footprints = true;
     public boolean sparkles = true;
     public boolean ribbon = true;
+    public boolean aurora = true;
+    public boolean lights = true;
+    public boolean icicles = true;
+    public boolean blizzard = false;
+    public boolean breathSteam = true;
+    public boolean coldAir = true;
 
     /** Цвет темы: номер в ACCENTS, по умолчанию синяя. */
     public int theme = 10;

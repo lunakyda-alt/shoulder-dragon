@@ -239,5 +239,11 @@
   "screen.shoulderdragon.theme.7": "М'ятна",
   "screen.shoulderdragon.theme.8": "Зелена",
   "screen.shoulderdragon.theme.9": "Червона",
-  "screen.shoulderdragon.theme.10": "Синя"
+  "screen.shoulderdragon.theme.10": "Синя",
+  "screen.shoulderdragon.ambience.lights": "Гірлянди на деревах",
+  "screen.shoulderdragon.ambience.icicles": "Бурульки",
+  "screen.shoulderdragon.ambience.blizzard": "Хуртовина",
+  "screen.shoulderdragon.ambience.steam": "Пара з рота",
+  "screen.shoulderdragon.ambience.aurora": "Північне сяйво",
+  "screen.shoulderdragon.ambience.cold": "Морозний серпанок"
 }

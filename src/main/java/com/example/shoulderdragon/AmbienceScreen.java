@@ -32,15 +32,20 @@ public class AmbienceScreen extends Screen {
             case 0 -> List.of(flag("winter", () -> c.ambience, () -> c.ambience = !c.ambience),
                     flag("snow", () -> c.snow, () -> c.snow = !c.snow),
                     flag("snowcover", () -> c.snowCover, () -> c.snowCover = !c.snowCover),
-                    flag("footprints", () -> c.footprints, () -> c.footprints = !c.footprints),
+                    flag("lights", () -> c.lights, () -> c.lights = !c.lights),
+                    flag("icicles", () -> c.icicles, () -> c.icicles = !c.icicles),
+                    flag("blizzard", () -> c.blizzard, () -> c.blizzard = !c.blizzard));
+            case 1 -> List.of(flag("footprints", () -> c.footprints, () -> c.footprints = !c.footprints),
                     flag("sparkles", () -> c.sparkles, () -> c.sparkles = !c.sparkles),
-                    flag("ribbon", () -> c.ribbon, () -> c.ribbon = !c.ribbon));
-            case 1 -> List.of(flag("fireflies", () -> c.fireflies, () -> c.fireflies = !c.fireflies),
+                    flag("ribbon", () -> c.ribbon, () -> c.ribbon = !c.ribbon),
+                    flag("steam", () -> c.breathSteam, () -> c.breathSteam = !c.breathSteam),
+                    flag("fireflies", () -> c.fireflies, () -> c.fireflies = !c.fireflies),
                     flag("petals", () -> c.petals, () -> c.petals = !c.petals));
-            case 2 -> List.of(new Row("time",
+            case 2 -> List.of(flag("aurora", () -> c.aurora, () -> c.aurora = !c.aurora), new Row("time",
                     () -> Fonts.tr("time." + c.time.name().toLowerCase(Locale.ROOT)), null,
                     () -> c.time = DragonConfig.TimeMode.values()[(c.time.ordinal() + 1) % 4]));
             default -> List.of(flag("frost", () -> c.frost, () -> c.frost = !c.frost),
+                    flag("cold", () -> c.coldAir, () -> c.coldAir = !c.coldAir),
                     flag("tint", () -> c.tint, () -> c.tint = !c.tint));
         };
     }

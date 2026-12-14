@@ -26,7 +26,7 @@ import java.util.Set;
 
 /** Атмосфера: снег, снежный покров, следы, искры, светлячки и лепестки. Всё только у тебя на экране. */
 public final class Winter {
-    private enum Kind { SNOW, CRYSTAL, SPARKLE, FIREFLY, PETAL }
+    private enum Kind { SNOW, FLURRY, CRYSTAL, SPARKLE, FIREFLY, PETAL, STEAM }
 
     private static final class Mote {
         final Kind kind;
@@ -75,6 +75,7 @@ public final class Winter {
             STEPS.clear();
             TRAIL.clear();
             SNOWED.clear();
+            Festive.clear();
             coveredAt = null;
             return;
         }
@@ -91,8 +92,21 @@ public final class Winter {
         }
 
         if (config.snow) {
-            for (int i = 0; i < 4; i++) spawn(client, Kind.SNOW, 14, 0, 10, 200);
-            if (ticks % 3 == 0) spawn(client, Kind.CRYSTAL, 8, 0, 6, 200);
+            // два слоя: мелкий снег рядом и крупные хлопья вдали дают глубину
+            int thick = config.blizzard ? 2 : 1;
+            for (int i = 0; i < 5 * thick; i++) spawn(client, Kind.SNOW, 9, 0, 8, 200);
+            for (int i = 0; i < 4 * thick; i++) spawn(client, Kind.FLURRY, 24, 0, 13, 220);
+            spawn(client, Kind.CRYSTAL, 8, 0, 6, 200);
+        }
+        // пар изо рта на морозе, виден от третьего лица
+        if (config.breathSteam && ticks % 70 < 8 && !client.options.getPerspective().isFirstPerson()) {
+            Vec3d look = player.getRotationVector();
+            Vec3d mouth = player.getEyePos().add(look.multiply(0.4)).add(0, -0.15, 0);
+            Mote m = new Mote(Kind.STEAM, mouth.x, mouth.y, mouth.z, 24);
+            m.vx = look.x * 0.025 + (RANDOM.nextDouble() - 0.5) * 0.008;
+            m.vy = 0.006;
+            m.vz = look.z * 0.025 + (RANDOM.nextDouble() - 0.5) * 0.008;
+            MOTES.add(m);
         }
         if (config.petals) spawn(client, Kind.PETAL, 12, 2, 8, 220);
         if (config.fireflies && ticks % 4 == 0) spawn(client, Kind.FIREFLY, 10, 0, 3, 160);
@@ -135,11 +149,21 @@ public final class Winter {
             m.py = m.y;
             m.pz = m.z;
             switch (m.kind) {
-                case SNOW, CRYSTAL, PETAL -> {
+                case SNOW, FLURRY, CRYSTAL, PETAL -> {
                     m.x += Math.sin((ticks + m.life * 3 + m.age) * 0.05) * 0.012;
                     m.z += Math.cos((ticks + m.age) * 0.04) * 0.01;
-                    m.x += 0.012; // лёгкий ветер
-                    m.y -= m.kind == Kind.SNOW ? 0.065 : m.kind == Kind.CRYSTAL ? 0.038 : 0.045;
+                    // ветер порывами, в метель сильный
+                    double gust = 0.5 + 0.5 * Math.sin(ticks * 0.017);
+                    m.x += config.blizzard ? 0.09 + 0.08 * gust : 0.006 + 0.022 * gust;
+                    m.y -= m.kind == Kind.SNOW ? 0.065 : m.kind == Kind.FLURRY ? 0.085
+                            : m.kind == Kind.CRYSTAL ? 0.038 : 0.045;
+                }
+                case STEAM -> {
+                    m.x += m.vx;
+                    m.y += m.vy;
+                    m.z += m.vz;
+                    m.vx *= 0.93;
+                    m.vz *= 0.93;
                 }
                 case SPARKLE -> {
                     m.y += m.vy;
@@ -154,28 +178,31 @@ public final class Winter {
                     m.z += m.vz;
                 }
             }
-            boolean landed = m.kind != Kind.SPARKLE && m.age % 2 == 0
+            boolean landed = m.kind != Kind.SPARKLE && m.kind != Kind.STEAM && m.age % 2 == 0
                     && !client.world.getBlockState(BlockPos.ofFloored(m.x, m.y, m.z)).isAir();
             if (++m.age > m.life || landed) it.remove();
         }
 
-        if (config.snowCover) {
+        if (!config.snowCover) {
+            COVER.clear();
+            SNOWED.clear();
+        }
+        if (config.snowCover || config.lights || config.icicles) {
             // пересчитываем, только когда отошёл или прошло несколько секунд
-            if (coveredAt == null || COVER.isEmpty() && ticks - coveredTick > 40 || ticks - coveredTick > 100
+            if (coveredAt == null || ticks - coveredTick > 100
                     || !coveredAt.isWithinDistance(player.getBlockPos(), 4)) {
                 coveredAt = player.getBlockPos();
                 coveredTick = ticks;
                 cover(client, player);
             }
         } else {
-            COVER.clear();
-            SNOWED.clear();
+            Festive.clear();
             coveredAt = null;
         }
     }
 
     private static void spawn(MinecraftClient client, Kind kind, double radius, double low, double high, int life) {
-        if (MOTES.size() > 900) return;
+        if (MOTES.size() > 1600) return;
         double x = client.player.getX() + (RANDOM.nextDouble() - 0.5) * radius * 2;
         double y = client.player.getY() + low + RANDOM.nextDouble() * (high - low);
         double z = client.player.getZ() + (RANDOM.nextDouble() - 0.5) * radius * 2;
@@ -204,6 +231,10 @@ public final class Winter {
                 if (empty && (below.isOpaqueFullCube() || below.isIn(BlockTags.LEAVES))) found.add(above);
             }
         }
+        // ближние первыми: им достаются украшения
+        found.sort(java.util.Comparator.comparingDouble(p -> p.getSquaredDistance(player.getBlockPos())));
+        Festive.decorate(client.world, found);
+        if (!DragonConfig.get().snowCover) return;
         SNOWED.addAll(found);
         for (BlockPos pos : found) {
             float[] h = new float[9];
@@ -245,7 +276,8 @@ public final class Winter {
             if ((m.kind == Kind.CRYSTAL) != crystals) continue;
             float fade = Math.min(1f, Math.min(m.age, m.life - m.age) / 20f);
             int color = switch (m.kind) {
-                case SNOW -> 0xFFFFFFFF;
+                case SNOW, FLURRY -> 0xFFFFFFFF;
+                case STEAM -> 0xFFEAF2FF;
                 case CRYSTAL -> 0xFFEAF6FF;
                 case SPARKLE -> 0xFFBFE4FF;
                 case PETAL -> 0xFFFFAFCB;
@@ -255,6 +287,8 @@ public final class Winter {
             float own = (m.life + System.identityHashCode(m) % 97) % 11 / 10f;
             float size = switch (m.kind) {
                 case SNOW -> 0.016f + own * own * 0.034f;
+                case FLURRY -> 0.045f + own * 0.04f;
+                case STEAM -> 0.05f + m.age * 0.007f;
                 case CRYSTAL -> 0.07f + own * 0.04f;
                 case SPARKLE -> 0.05f;
                 case PETAL -> 0.06f;
@@ -264,7 +298,8 @@ public final class Winter {
             facing.sprite(buffer, entry, (float) (MathHelper.lerp(tickDelta, m.px, m.x) - camera.x),
                     (float) (MathHelper.lerp(tickDelta, m.py, m.y) - camera.y),
                     (float) (MathHelper.lerp(tickDelta, m.pz, m.z) - camera.z),
-                    size, turn, Shapes.alpha(color, fade * (m.kind == Kind.SNOW ? 0.92f : 1f)));
+                    size, turn, Shapes.alpha(color, m.kind == Kind.STEAM ? 0.4f * (1f - m.age / (float) m.life)
+                            : fade * (m.kind == Kind.FLURRY ? 0.75f : 0.95f)));
         }
     }
 
@@ -335,6 +370,8 @@ public final class Winter {
                 matrices.pop();
             }
         }
+
+        Festive.render(context, ticks + tickDelta);
 
         if (!MOTES.isEmpty()) {
             motes(context, matrices, camera, tickDelta, Shapes.layer("flake"), false);
