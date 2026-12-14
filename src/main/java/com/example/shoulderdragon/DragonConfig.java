@@ -67,7 +67,7 @@ public class DragonConfig {
     public boolean infoHud = false;
     public int accent = 9;
     public boolean targetEsp = true;
-    public EspMode marker = EspMode.SCAN;
+    public EspMode marker = EspMode.RING;
     public boolean watermark = true;
     public boolean arrayList = true;
     public boolean keystrokes = false;
@@ -76,7 +76,7 @@ public class DragonConfig {
     public boolean targetHud = true;
     public Map<String, float[]> hudPos = new HashMap<>();
 
-    public enum EspMode { SCAN, SQUARE, SOULS }
+    public enum EspMode { RING, HELIX, ORBIT, EMBERS, PULSE, SQUARE, SOULS }
     public enum Emote { RANDOM, HAPPY, ANGRY, LOVE, SAD, LAUGH }
     public enum KillEffect { OFF, DRAGON, PARTICLES }
     public enum TimeMode { OFF, DAY, SUNSET, NIGHT }
@@ -137,7 +137,7 @@ public class DragonConfig {
             if (c.hat == null) c.hat = Hat.NONE;
             if (c.neck == null) c.neck = Neck.NONE;
             if (c.name == null) c.name = "";
-            if (c.marker == null) c.marker = EspMode.SCAN;
+            if (c.marker == null) c.marker = EspMode.RING;
             if (c.emote == null) c.emote = Emote.RANDOM;
             if (c.killEffect == null) c.killEffect = KillEffect.DRAGON;
             if (c.time == null) c.time = TimeMode.OFF;

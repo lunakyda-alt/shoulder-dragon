@@ -29,7 +29,7 @@ import java.util.Locale;
 
 /** Элементы экрана. Каждый можно включить отдельно и перетащить мышкой. */
 public final class Hud {
-    private static final int BACK = 0xD0181114;
+    private static final int BACK = 0xDC111114;
     private static final int TEXT = 0xFFF1E9EC;
     private static final int DIM = 0xFFAB969D;
 
@@ -137,7 +137,7 @@ public final class Hud {
     }
 
     private static void panel(DrawContext context, int x, int y, int w, int h) {
-        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 7, Shapes.alpha(DragonConfig.get().accentColor(), 0.22f));
+        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 8, 0x18FFFFFF);
         Ui.round(context, x, y, w, h, 6, BACK);
     }
 
@@ -294,6 +294,10 @@ public final class Hud {
         context.getMatrices().popMatrix();
     }
 
+    private static float shownHealth;
+    private static LivingEntity shownFor;
+
+    /** Голова отдельным квадратом, рядом панель: ник, здоровье, броня и то, что в руках. */
     private static Bounds target(DrawContext context, Element element, boolean preview) {
         MinecraftClient client = MinecraftClient.getInstance();
         LivingEntity target = Targets.get();
@@ -304,57 +308,63 @@ public final class Hud {
 
         String name = hidden ? "???" : target == null ? client.player.getName().getString()
                 : target.getName().getString();
-        float max = target == null ? 20f : Math.max(1f, target.getMaxHealth());
-        float health = target == null ? 24f : target.getHealth() + target.getAbsorptionAmount();
-        String number = hidden ? "?" : String.valueOf((int) Math.ceil(health));
         LivingEntity wearer = target == null ? client.player : target;
+        float max = Math.max(1f, wearer.getMaxHealth());
+        float health = wearer.getHealth() + wearer.getAbsorptionAmount();
+        // число и цвет меняются плавно
+        if (shownFor != wearer) shownHealth = health;
+        shownFor = wearer;
+        shownHealth = MathHelper.lerp(0.15f, shownHealth, health);
+        String number = hidden ? "?" : String.valueOf((int) Math.ceil(shownHealth - 0.05f));
 
-        List<ItemStack> armor = new ArrayList<>();
-        List<ItemStack> hands = new ArrayList<>();
-        if (!hidden) {
-            for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemStack stack = wearer.getEquippedStack(slot);
-                if (!stack.isEmpty()) armor.add(stack);
-            }
-            for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
-                ItemStack stack = wearer.getEquippedStack(slot);
-                if (!stack.isEmpty()) hands.add(stack);
-            }
-        }
-
-        int w = Math.max(156, Fonts.boldWidth(name) + 90);
-        Bounds b = place(context, element, w, 40);
+        int w = Math.max(122, Fonts.boldWidth(name) + 54);
+        Bounds b = place(context, element, 40 + w, 36);
+        int x = b.x + 40;
         int alpha = hidden ? 0x80000000 : 0xFF000000;
-        // тёплая полупрозрачная панель; у невидимки ещё прозрачнее
-        Ui.round(context, b.x, b.y, w, 40, 8, hidden ? 0x503E3320 : 0xC4463A24);
-        Ui.round(context, b.x + 1, b.y + 1, w - 2, 1, 0, hidden ? 0x10FFFFFF : 0x22FFFFFF);
+        panel(context, b.x, b.y, 36, 36);
+        panel(context, x, b.y, w, 36);
 
         if (!hidden && wearer instanceof AbstractClientPlayerEntity player) {
-            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 4, b.y + 4, 32, -1);
+            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 3, b.y + 3, 30, -1);
         } else {
-            Ui.round(context, b.x + 4, b.y + 4, 32, 32, 6, alpha | 0x2E2A24);
             String letter = hidden ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
-            Fonts.drawBold(context, letter, b.x + 20 - Fonts.boldWidth(letter) / 2, b.y + 16, alpha | 0xFFFFFF);
+            Fonts.drawBold(context, letter, b.x + 18 - Fonts.boldWidth(letter) / 2, b.y + 14, alpha | 0xFFFFFF);
         }
-        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 4, b.y + 4, 32, 32, 6, 0x70FF3040);
+        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 3, b.y + 3, 30, 30, 4, 0x70FF3040);
 
-        Fonts.drawBold(context, name, b.x + 42, b.y + 7, alpha | 0xFFFFFF);
-        for (int i = 0; i < 4; i++) {
-            int x = b.x + 42 + i * 15;
-            Ui.round(context, x, b.y + 21, 13, 13, 3, hidden ? 0x20000000 : 0x40000000);
-            if (i < armor.size()) item(context, armor.get(i), x + 1, b.y + 22, 0.7f);
-        }
+        Fonts.drawBold(context, name, x + 6, b.y + 6, alpha | 0xF4F4F6);
 
-        // здоровье в цветной «таблетке» справа сверху
-        float part = health / max;
-        int tone = hidden ? 0x808080 : part > 0.5f ? 0x3FBF5A : part > 0.25f ? 0xD9A32B : 0xD9434F;
-        int pill = Fonts.boldWidth(number) + 19;
-        Ui.round(context, b.x + w - pill - 5, b.y + 5, pill, 14, 5, (hidden ? 0x60000000 : 0xD0000000) | tone);
-        Fonts.drawBold(context, number, b.x + w - pill - 1, b.y + 8, alpha | 0xFFFFFF);
-        Ui.icon(context, Ui.OUTLINE_HEART, b.x + w - 17, b.y + 7, 10, 1.7f, alpha | 0xFFFFFF);
-        for (int i = 0; i < hands.size(); i++) item(context, hands.get(i), b.x + w - 18 - i * 14, b.y + 22, 0.8f);
+        // от красного через жёлтый к зелёному
+        float part = MathHelper.clamp(shownHealth / max, 0f, 1f);
+        int tone = hidden ? 0xFF9A9AA2 : part < 0.5f
+                ? DragonMesh.mix(0xFFFF4D5A, 0xFFFFC043, part * 2)
+                : DragonMesh.mix(0xFFFFC043, 0xFF4CE07A, part * 2 - 1);
+        int pill = Fonts.boldWidth(number) + 17;
+        Ui.round(context, x + w - pill - 4, b.y + 3, pill, 13, 4, Shapes.alpha(tone, hidden ? 0.15f : 0.25f));
+        Fonts.drawBold(context, number, x + w - pill, b.y + 6, alpha | (tone & 0xFFFFFF));
+        Ui.icon(context, Ui.OUTLINE_HEART, x + w - 14, b.y + 5, 9, 1.9f, alpha | (tone & 0xFFFFFF));
+
+        EquipmentSlot[] armor = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < armor.length; i++) slot(context, wearer, armor[i], x + 5 + i * 15, b.y + 20, hidden);
+        slot(context, wearer, EquipmentSlot.OFFHAND, x + w - 33, b.y + 20, hidden);
+        slot(context, wearer, EquipmentSlot.MAINHAND, x + w - 18, b.y + 20, hidden);
         return b;
+    }
+
+    /** Ячейка предмета; пустая или скрытая помечается крестиком. */
+    private static void slot(DrawContext context, LivingEntity wearer, EquipmentSlot slot, int x, int y,
+                             boolean hidden) {
+        Ui.round(context, x, y, 13, 13, 3, hidden ? 0x0CFFFFFF : 0x18FFFFFF);
+        ItemStack stack = hidden ? ItemStack.EMPTY : wearer.getEquippedStack(slot);
+        if (stack.isEmpty()) {
+            Ui.icon(context, Ui.CROSS, x + 3, y + 3, 7, 1.8f, 0x50FFFFFF);
+        } else {
+            item(context, stack, x + 1, y + 1, 0.7f);
+            if (stack.getCount() > 1) {
+                String count = String.valueOf(stack.getCount());
+                Fonts.drawBold(context, count, x + 13 - Fonts.boldWidth(count), y + 6, 0xFFFFFFFF);
+            }
+        }
     }
 
     /** Для каждого предмета: прошлое значение и скорость, чтобы посчитать секунды. */

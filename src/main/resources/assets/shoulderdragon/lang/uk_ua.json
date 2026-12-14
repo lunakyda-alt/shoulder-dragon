@@ -93,7 +93,6 @@
   "screen.shoulderdragon.module.targethud": "Target HUD",
   "screen.shoulderdragon.module.edithud": "Перемістити HUD",
   "screen.shoulderdragon.option.espmode": "Вигляд мітки",
-  "screen.shoulderdragon.espmode.scan": "скан",
   "screen.shoulderdragon.espmode.square": "квадрат",
   "screen.shoulderdragon.espmode.souls": "привиди",
   "screen.shoulderdragon.hud_hint": "Тягни елементи мишкою. Правий клік: на місце. Esc: назад",
@@ -169,5 +168,10 @@
   "screen.shoulderdragon.category.settings": "Налаштування",
   "screen.shoulderdragon.module.testplayer": "Тестовий гравець",
   "screen.shoulderdragon.module.resethud": "Скинути HUD",
-  "screen.shoulderdragon.ambience.ribbon": "Шлейф за тобою"
+  "screen.shoulderdragon.ambience.ribbon": "Шлейф за тобою",
+  "screen.shoulderdragon.espmode.ring": "кільце",
+  "screen.shoulderdragon.espmode.helix": "спіраль",
+  "screen.shoulderdragon.espmode.orbit": "орбіти",
+  "screen.shoulderdragon.espmode.embers": "іскри",
+  "screen.shoulderdragon.espmode.pulse": "пульс"
 }
