@@ -108,7 +108,10 @@ public final class Modules {
 
         add(m, "watermark", SCREEN, () -> c.watermark, v -> c.watermark = v);
         add(m, "arraylist", SCREEN, () -> c.arrayList, v -> c.arrayList = v);
-        add(m, "targethud", SCREEN, () -> c.targetHud, v -> c.targetHud = v);
+        add(m, "targethud", SCREEN, () -> c.targetHud, v -> c.targetHud = v,
+                flag("targethead", () -> c.targetHead, v -> c.targetHead = v),
+                flag("targetarmor", () -> c.targetArmor, v -> c.targetArmor = v),
+                flag("targethands", () -> c.targetHands, v -> c.targetHands = v));
         add(m, "cooldowns", SCREEN, () -> c.cooldowns, v -> c.cooldowns = v);
         add(m, "armor", SCREEN, () -> c.armorHud, v -> c.armorHud = v);
         add(m, "potions", SCREEN, () -> c.potionHud, v -> c.potionHud = v);

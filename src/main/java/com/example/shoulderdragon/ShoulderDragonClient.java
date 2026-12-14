@@ -28,6 +28,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DragonConfig.load();
+        SnowBlocks.register();
 
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
         KeyBinding openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -53,6 +54,8 @@ public class ShoulderDragonClient implements ClientModInitializer {
             while (friendKey.wasPressed()) Friends.toggle(client);
             KillEffects.tick(client);
             Winter.tick(client);
+            SnowBlocks.tick(client);
+            Snowmen.tick(client);
             Binds.tick(client);
             TestDummy.tick(client);
         });
@@ -71,6 +74,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(TargetEsp::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(KillEffects::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(Winter::render);
+        WorldRenderEvents.BEFORE_TRANSLUCENT.register(Snowmen::render);
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(HitFx::render);
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(WorldVisuals::blockOutline);
 

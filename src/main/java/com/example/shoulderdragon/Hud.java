@@ -6,7 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
@@ -45,6 +45,24 @@ public final class Hud {
         Element(float x, float y) {
             this.x = x;
             this.y = y;
+        }
+
+        public void setEnabled(boolean on) {
+            DragonConfig c = DragonConfig.get();
+            switch (this) {
+                case WATERMARK -> c.watermark = on;
+                case ARRAYLIST -> c.arrayList = on;
+                case INFO -> c.infoHud = on;
+                case KEYSTROKES -> c.keystrokes = on;
+                case ARMOR -> c.armorHud = on;
+                case POTIONS -> c.potionHud = on;
+                case TARGET -> c.targetHud = on;
+                case COOLDOWNS -> c.cooldowns = on;
+                case INVENTORY -> c.inventoryHud = on;
+                case KEYS -> c.keysHud = on;
+                case STATS -> c.statsHud = on;
+                case NOTICES -> c.notices = on;
+            }
         }
 
         public boolean enabled() {
@@ -122,7 +140,11 @@ public final class Hud {
 
     /** Рисует элемент. preview: в редакторе, когда нужны примерные данные. Возвращает границы или null. */
     public static Bounds draw(DrawContext context, Element element, boolean preview) {
-        return switch (element) {
+        DragonConfig config = DragonConfig.get();
+        scale = config.hudScale.getOrDefault(element.name(), 100) / 100f;
+        opacity = config.hudOpacity.getOrDefault(element.name(), 100) / 100f;
+        context.getMatrices().pushMatrix();
+        Bounds b = switch (element) {
             case WATERMARK -> watermark(context, element);
             case ARRAYLIST -> arrayList(context, element, preview);
             case INFO -> info(context, element);
@@ -136,19 +158,40 @@ public final class Hud {
             case STATS -> stats(context, element);
             case NOTICES -> notices(context, element, preview);
         };
+        context.getMatrices().popMatrix();
+        Bounds shown = b == null ? null
+                : new Bounds(b.x, b.y, Math.round(b.w * scale), Math.round(b.h * scale));
+        scale = 1f;
+        opacity = 1f;
+        return shown;
+    }
+
+    /** Размер и прозрачность фона той панели, что рисуется сейчас. */
+    private static float scale = 1f;
+    private static float opacity = 1f;
+
+    private static int fade(int color) {
+        return (color & 0xFFFFFF) | (Math.round((color >>> 24) * opacity) << 24);
     }
 
     private static Bounds place(DrawContext context, Element element, int w, int h) {
         float[] at = DragonConfig.get().hudPos.get(element.name());
         float fx = at == null || at.length < 2 ? element.x : at[0];
         float fy = at == null || at.length < 2 ? element.y : at[1];
-        return new Bounds(Math.round(fx * (context.getScaledWindowWidth() - w)),
-                Math.round(fy * (context.getScaledWindowHeight() - h)), w, h);
+        int x = Math.round(fx * (context.getScaledWindowWidth() - w * scale));
+        int y = Math.round(fy * (context.getScaledWindowHeight() - h * scale));
+        if (scale != 1f) {
+            // увеличиваем панель вокруг её левого верхнего угла
+            context.getMatrices().translate(x, y);
+            context.getMatrices().scale(scale, scale);
+            context.getMatrices().translate(-x, -y);
+        }
+        return new Bounds(x, y, w, h);
     }
 
     private static void panel(DrawContext context, int x, int y, int w, int h) {
-        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 8, 0x18FFFFFF);
-        Ui.round(context, x, y, w, h, 6, BACK);
+        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 8, fade(0x18FFFFFF));
+        Ui.round(context, x, y, w, h, 6, fade(BACK));
     }
 
     private static int ping(MinecraftClient client) {
@@ -195,7 +238,7 @@ public final class Hud {
         for (String name : names) {
             int rowW = Fonts.width(name) + 14;
             int x = rightSide ? b.x + w - rowW : b.x;
-            context.fill(x, y, x + rowW, y + 13, BACK);
+            context.fill(x, y, x + rowW, y + 13, fade(BACK));
             int bar = rightSide ? x + rowW - 2 : x;
             context.fill(bar, y, bar + 2, y + 13, c.accentColor());
             Fonts.draw(context, name, x + 6, y + 3, TEXT);
@@ -238,7 +281,7 @@ public final class Hud {
 
     private static void key(DrawContext context, KeyBinding key, String label, int x, int y, int w, int h) {
         boolean down = key.isPressed();
-        Ui.round(context, x, y, w, h, 5, down ? Shapes.alpha(DragonConfig.get().accentColor(), 0.85f) : BACK);
+        Ui.round(context, x, y, w, h, 5, down ? Shapes.alpha(DragonConfig.get().accentColor(), 0.85f) : fade(BACK));
         Fonts.drawBold(context, label, x + (w - Fonts.boldWidth(label)) / 2, y + (h - 8) / 2, TEXT);
     }
 
@@ -327,20 +370,29 @@ public final class Hud {
         shownHealth = MathHelper.lerp(0.15f, shownHealth, health);
         String number = hidden ? "?" : String.valueOf((int) Math.ceil(shownHealth - 0.05f));
 
+        DragonConfig config = DragonConfig.get();
+        boolean head = config.targetHead;
+        boolean items = config.targetArmor || config.targetHands;
         int w = Math.max(122, Fonts.boldWidth(name) + 54);
-        Bounds b = place(context, element, 40 + w, 36);
-        int x = b.x + 40;
+        int h = items ? 36 : 22;
+        int headW = head ? 40 : 0;
+        Bounds b = place(context, element, headW + w, h);
+        int x = b.x + headW;
         int alpha = hidden ? 0x80000000 : 0xFF000000;
-        panel(context, b.x, b.y, 36, 36);
-        panel(context, x, b.y, w, 36);
-
-        if (!hidden && wearer instanceof AbstractClientPlayerEntity player) {
-            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 3, b.y + 3, 30, -1);
-        } else {
-            String letter = hidden ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
-            Fonts.drawBold(context, letter, b.x + 18 - Fonts.boldWidth(letter) / 2, b.y + 14, alpha | 0xFFFFFF);
+        panel(context, x, b.y, w, h);
+        if (head) {
+            panel(context, b.x, b.y, 36, h);
+            int size = Math.min(30, h - 6);
+            int hx = b.x + (36 - size) / 2, hy = b.y + 3;
+            if (hidden) {
+                Fonts.drawBold(context, "?", b.x + 18 - Fonts.boldWidth("?") / 2, b.y + h / 2 - 4, alpha | 0xFFFFFF);
+            } else if (wearer instanceof AbstractClientPlayerEntity player) {
+                face(context, player.getSkin().body().texturePath(), hx, hy, size);
+            } else {
+                mobHead(context, wearer, b.x, b.y, hx, hy, size);
+            }
+            if (target != null && target.hurtTime > 0) Ui.round(context, hx, hy, size, size, size / 5, 0x70FF3040);
         }
-        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 3, b.y + 3, 30, 30, 4, 0x70FF3040);
 
         Fonts.drawBold(context, name, x + 6, b.y + 6, alpha | 0xF4F4F6);
 
@@ -355,10 +407,57 @@ public final class Hud {
         Ui.icon(context, Ui.OUTLINE_HEART, x + w - 14, b.y + 5, 9, 1.9f, alpha | (tone & 0xFFFFFF));
 
         EquipmentSlot[] armor = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        for (int i = 0; i < armor.length; i++) slot(context, wearer, armor[i], x + 5 + i * 15, b.y + 20, hidden);
-        slot(context, wearer, EquipmentSlot.OFFHAND, x + w - 33, b.y + 20, hidden);
-        slot(context, wearer, EquipmentSlot.MAINHAND, x + w - 18, b.y + 20, hidden);
+        if (config.targetArmor) {
+            for (int i = 0; i < armor.length; i++) slot(context, wearer, armor[i], x + 5 + i * 15, b.y + 20, hidden);
+        }
+        if (config.targetHands) {
+            slot(context, wearer, EquipmentSlot.OFFHAND, x + w - 33, b.y + 20, hidden);
+            slot(context, wearer, EquipmentSlot.MAINHAND, x + w - 18, b.y + 20, hidden);
+        }
         return b;
+    }
+
+    /** Голова игрока из скина со скруглёнными углами. Рисуется по настоящим пикселям экрана. */
+    private static void face(DrawContext context, Identifier skin, int x, int y, int size) {
+        int gui = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
+        int s = size * gui;
+        int r = s / 5;
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(x, y);
+        context.getMatrices().scale(1f / gui, 1f / gui);
+        // лицо и второй слой скина (шапка, волосы): 8x8 из картинки 64x64
+        for (int layer : new int[] {s, 5 * s}) {
+            part(context, skin, 0, r, s, s - r * 2, layer, s);
+            for (int j = 0; j < r; j++) {
+                double dy = r - j - 0.5;
+                int inset = (int) Math.ceil(r - Math.sqrt(r * r - dy * dy));
+                part(context, skin, inset, j, s - inset * 2, 1, layer, s);
+                part(context, skin, inset, s - 1 - j, s - inset * 2, 1, layer, s);
+            }
+        }
+        context.getMatrices().popMatrix();
+    }
+
+    private static void part(DrawContext context, Identifier skin, int x, int y, int w, int h, int u, int s) {
+        // картинка скина считается растянутой до 8s x 8s, тогда лицо в ней как раз s x s
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, skin, x, y, u + x, s + y, w, h, w, h, s * 8, s * 8, -1);
+    }
+
+    /** Голова моба: настоящая модель, обрезанная квадратиком вокруг уровня глаз. */
+    private static void mobHead(DrawContext context, LivingEntity mob, int left, int top, int x, int y, int size) {
+        // модель игра рисует по координатам экрана, поэтому размер панели учитываем сами
+        int sx = Math.round(left + (x - left) * scale), sy = Math.round(top + (y - top) * scale);
+        int box = Math.round(size * scale);
+        int model = Math.max(5, Math.min(44, Math.round(box * 0.75f / Math.max(0.6f, mob.getWidth()))));
+        int middle = sy + box / 2 + Math.round((mob.getStandingEyeHeight() - mob.getHeight() / 2) * model);
+        int reach = box * 3;
+        context.getMatrices().pushMatrix();
+        context.getMatrices().identity();
+        context.enableScissor(sx, sy, sx + box, sy + box);
+        InventoryScreen.drawEntity(context, sx - reach, middle - reach, sx + box + reach, middle + reach, model,
+                0.0625f, sx + box / 2f, middle, mob);
+        context.disableScissor();
+        context.getMatrices().popMatrix();
     }
 
     /** Ячейка предмета; пустая или скрытая помечается крестиком. */

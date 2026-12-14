@@ -14,6 +14,7 @@ public final class ChatDrag {
     private static double grabX;
     private static double grabY;
     private static boolean wasDown;
+    private static boolean wasRight;
 
     /** Вызывается каждый кадр при открытом чате: рисует элементы (и пустые тоже) и двигает их. */
     public static void render(DrawContext context) {
@@ -23,7 +24,19 @@ public final class ChatDrag {
         long window = client.getWindow().getHandle();
         boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
-        if (down && !wasDown) {
+        boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        // правый клик по панели открывает её настройки
+        if (right && !wasRight) {
+            for (Map.Entry<Hud.Element, Hud.Bounds> entry : BOUNDS.entrySet()) {
+                Hud.Bounds b = entry.getValue();
+                if (mx >= b.x() && my >= b.y() && mx < b.x() + b.w() && my < b.y() + b.h()) {
+                    HudMenu.open(entry.getKey(), mx, my);
+                }
+            }
+        }
+        wasRight = right;
+
+        if (down && !wasDown && !HudMenu.click(mx, my)) {
             // берём то, что нарисовано сверху
             for (Map.Entry<Hud.Element, Hud.Bounds> entry : BOUNDS.entrySet()) {
                 Hud.Bounds b = entry.getValue();
@@ -35,7 +48,7 @@ public final class ChatDrag {
             }
         }
         wasDown = down;
-        if (!down) stop();
+        if (!down) drop();
 
         Hud.Bounds held = dragging == null ? null : BOUNDS.get(dragging);
         if (held != null) {
@@ -54,10 +67,16 @@ public final class ChatDrag {
             context.drawStrokedRectangle(b.x() - 2, b.y() - 2, b.w() + 4, b.h() + 4,
                     element == dragging ? 0xFFFFFFFF : 0x60FFFFFF);
         }
+        HudMenu.render(context);
     }
 
     /** Отпустили кнопку или закрыли чат: запоминаем место. */
     public static void stop() {
+        drop();
+        HudMenu.close();
+    }
+
+    private static void drop() {
         if (dragging != null) DragonConfig.save();
         dragging = null;
     }

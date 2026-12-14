@@ -103,6 +103,13 @@ public class DragonConfig {
     public boolean blizzard = false;
     public boolean breathSteam = true;
     public boolean coldAir = true;
+    public boolean snowmen = true;
+    public boolean targetHead = true;
+    public boolean targetArmor = true;
+    public boolean targetHands = true;
+    /** Размер и непрозрачность фона каждой панели, в процентах. */
+    public Map<String, Integer> hudScale = new HashMap<>();
+    public Map<String, Integer> hudOpacity = new HashMap<>();
 
     /** Цвет темы: номер в ACCENTS, по умолчанию синяя. */
     public int theme = 10;
@@ -187,6 +194,8 @@ public class DragonConfig {
             if (c.friends == null) c.friends = new ArrayList<>();
             if (c.favorites == null) c.favorites = new ArrayList<>();
             if (c.binds == null) c.binds = new HashMap<>();
+            if (c.hudScale == null) c.hudScale = new HashMap<>();
+            if (c.hudOpacity == null) c.hudOpacity = new HashMap<>();
             if (c.hudPos == null) c.hudPos = new HashMap<>();
             if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
             c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));

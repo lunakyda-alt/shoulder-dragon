@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 /** Маленькое окно атмосферы с четырьмя вкладками. */
 public class AmbienceScreen extends Screen {
     private static final int W = 300;
-    private static final int H = 223;
+    private static final int H = 252;
     private static final String[] TABS = {"atmosphere", "particles", "sky", "overlay"};
     private static int tab;
 
@@ -34,6 +34,7 @@ public class AmbienceScreen extends Screen {
                     flag("snowcover", () -> c.snowCover, () -> c.snowCover = !c.snowCover),
                     flag("lights", () -> c.lights, () -> c.lights = !c.lights),
                     flag("icicles", () -> c.icicles, () -> c.icicles = !c.icicles),
+                    flag("snowmen", () -> c.snowmen, () -> c.snowmen = !c.snowmen),
                     flag("blizzard", () -> c.blizzard, () -> c.blizzard = !c.blizzard));
             case 1 -> List.of(flag("footprints", () -> c.footprints, () -> c.footprints = !c.footprints),
                     flag("sparkles", () -> c.sparkles, () -> c.sparkles = !c.sparkles),

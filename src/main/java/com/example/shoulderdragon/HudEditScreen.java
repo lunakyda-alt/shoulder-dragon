@@ -30,6 +30,7 @@ public class HudEditScreen extends Screen {
             context.drawStrokedRectangle(b.x() - 2, b.y() - 2, b.w() + 4, b.h() + 4,
                     element == dragging ? 0xFFFFFFFF : 0x60FFFFFF);
         }
+        HudMenu.render(context);
         String hint = Fonts.tr("hud_hint");
         int w = Fonts.width(hint) + 20;
         Ui.round(context, (width - w) / 2, height / 2 - 10, w, 20, 8, 0xE0231619);
@@ -38,15 +39,16 @@ public class HudEditScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 0 && HudMenu.click(click.x(), click.y())) return true;
         for (Map.Entry<Hud.Element, Hud.Bounds> entry : bounds.entrySet()) {
             Hud.Bounds b = entry.getValue();
             if (click.x() >= b.x() && click.y() >= b.y() && click.x() < b.x() + b.w() && click.y() < b.y() + b.h()) {
                 dragging = entry.getKey();
                 grabX = click.x() - b.x();
                 grabY = click.y() - b.y();
-                // правая кнопка возвращает на место по умолчанию
+                // правая кнопка открывает настройки панели
                 if (click.button() == 1) {
-                    DragonConfig.get().hudPos.remove(dragging.name());
+                    HudMenu.open(dragging, click.x(), click.y());
                     dragging = null;
                 }
                 return true;
@@ -81,6 +83,7 @@ public class HudEditScreen extends Screen {
 
     @Override
     public void removed() {
+        HudMenu.close();
         DragonConfig.save();
     }
 
