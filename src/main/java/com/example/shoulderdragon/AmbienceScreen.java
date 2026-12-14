@@ -54,25 +54,25 @@ public class AmbienceScreen extends Screen {
         int accent = config.accentColor();
         int x = left(), y = top();
         Ui.round(context, x - 1, y - 1, W + 2, H + 2, 13, Shapes.alpha(accent, 0.3f));
-        Ui.round(context, x, y, W, H, 12, 0xF60E0E11);
+        Ui.round(context, x, y, W, H, 12, 0xF8090B13);
         Ui.icon(context, Ui.MOUNTAIN, x + 12, y + 9, 14, 1.4f, accent);
         Fonts.drawBold(context, "Ambience", x + 32, y + 12, 0xFFF4F4F6);
         Fonts.drawBold(context, "x", x + W - 18, y + 11, 0xFFB89AA0);
 
         for (int i = 0; i < 4; i++) {
             int tx = x + 10 + i * 71;
-            Ui.round(context, tx, y + 30, 67, 18, 7, tab == i ? Shapes.alpha(accent, 0.7f) : 0xFF1A1A20);
+            Ui.round(context, tx, y + 30, 67, 18, 7, tab == i ? Shapes.alpha(accent, 0.7f) : 0xFF10141F);
             String name = Fonts.tr("tab." + TABS[i]);
             Fonts.draw(context, name, tx + (67 - Fonts.width(name)) / 2, y + 35, 0xFFF4F4F6);
         }
 
         int row = y + 56;
         for (Row r : rows()) {
-            Ui.round(context, x + 10, row, W - 20, 23, 7, 0xFF1A1A20);
+            Ui.round(context, x + 10, row, W - 20, 23, 7, 0xFF10141F);
             Fonts.draw(context, Fonts.tr("ambience." + r.key()), x + 20, row + 8, 0xFFC4C4CC);
             if (r.on() != null) {
                 boolean on = r.on().getAsBoolean();
-                Ui.round(context, x + W - 46, row + 6, 24, 12, 6, on ? accent : 0xFF2E2E36);
+                Ui.round(context, x + W - 46, row + 6, 24, 12, 6, on ? accent : 0xFF222A3E);
                 Ui.circle(context, on ? x + W - 28 : x + W - 40, row + 12, 5, on ? 0xFFF1ECF6 : 0xFF9A868B);
             } else {
                 String value = r.value().get();

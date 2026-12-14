@@ -65,7 +65,6 @@ public class DragonConfig {
     public boolean jumpCircles = false;
     public boolean fullBright = false;
     public boolean infoHud = false;
-    public int accent = 9;
     public boolean targetEsp = true;
     public EspMode marker = EspMode.RING;
     public boolean watermark = true;
@@ -100,6 +99,10 @@ public class DragonConfig {
     public boolean sparkles = true;
     public boolean ribbon = true;
 
+    /** Цвет темы: номер в ACCENTS, по умолчанию синяя. */
+    public int theme = 10;
+    public Map<String, Integer> binds = new HashMap<>();
+
     public boolean modSounds = true;
     public int volume = 60;
     public boolean hitEffect = true;
@@ -117,10 +120,10 @@ public class DragonConfig {
     public enum CrosshairStyle { CROSS, DOT, CIRCLE }
 
     public static final int[] ACCENTS = {0xFF8FB0FF, 0xFFFF8FBF, 0xFFC08BFF, 0xFFFFE066, 0xFFFFB04D,
-            0xFFFF8540, 0xFF55D8FF, 0xFF5CE8B8, 0xFF70F58C, 0xFFFF6B78};
+            0xFFFF8540, 0xFF55D8FF, 0xFF5CE8B8, 0xFF70F58C, 0xFFFF6B78, 0xFF5566F0};
 
     public int accentColor() {
-        return ACCENTS[Math.floorMod(accent, ACCENTS.length)];
+        return ACCENTS[Math.floorMod(theme, ACCENTS.length)];
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -135,10 +138,36 @@ public class DragonConfig {
     }
 
     public static void load() {
-        if (!Files.exists(file())) return;
+        read(file());
+    }
+
+    private static Path slotFile(int slot) {
+        return file().resolveSibling("shoulderdragon-slot" + slot + ".json");
+    }
+
+    public static boolean hasSlot(int slot) {
+        return Files.exists(slotFile(slot));
+    }
+
+    public static void saveSlot(int slot) {
         try {
-            DragonConfig c = GSON.fromJson(Files.readString(file(), StandardCharsets.UTF_8), DragonConfig.class);
-            if (c == null) return;
+            Files.writeString(slotFile(slot), GSON.toJson(instance), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            System.err.println("[shoulderdragon] не удалось сохранить конфиг: " + e);
+        }
+    }
+
+    public static boolean loadSlot(int slot) {
+        if (!read(slotFile(slot))) return false;
+        save();
+        return true;
+    }
+
+    private static boolean read(Path path) {
+        if (!Files.exists(path)) return false;
+        try {
+            DragonConfig c = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), DragonConfig.class);
+            if (c == null) return false;
             if (c.place == null) c.place = Place.SHOULDER;
             if (c.color == null) c.color = BodyColor.BLACK;
             if (c.secondColor == null) c.secondColor = BodyColor.ICE;
@@ -154,13 +183,16 @@ public class DragonConfig {
             if (c.clanTag == null) c.clanTag = "";
             if (c.friends == null) c.friends = new ArrayList<>();
             if (c.favorites == null) c.favorites = new ArrayList<>();
+            if (c.binds == null) c.binds = new HashMap<>();
             if (c.hudPos == null) c.hudPos = new HashMap<>();
             if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
             c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));
             c.size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, c.size));
             instance = c;
+            return true;
         } catch (IOException | RuntimeException e) {
             System.err.println("[shoulderdragon] не удалось прочитать настройки: " + e);
+            return false;
         }
     }
 

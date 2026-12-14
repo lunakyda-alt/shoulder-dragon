@@ -30,7 +30,7 @@ import java.util.Locale;
 
 /** Элементы экрана. Каждый можно включить отдельно и перетащить мышкой. */
 public final class Hud {
-    private static final int BACK = 0xDC111114;
+    private static final int BACK = 0xE20B0E17;
     private static final int TEXT = 0xFFF1E9EC;
     private static final int DIM = 0xFFAB969D;
 

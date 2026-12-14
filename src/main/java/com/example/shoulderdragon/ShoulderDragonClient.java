@@ -54,6 +54,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
             while (friendKey.wasPressed()) Friends.toggle(client);
             KillEffects.tick(client);
             Winter.tick(client);
+            Binds.tick(client);
             TestDummy.tick(client);
         });
 

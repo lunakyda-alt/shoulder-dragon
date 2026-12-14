@@ -12,6 +12,7 @@ import net.minecraft.util.Identifier;
 public final class Fonts {
     private static final Style[] REGULAR = styles("ui");
     private static final Style[] BOLD = styles("bold");
+    private static final Style[] SMALL = styles("small");
 
     private static Style[] styles(String name) {
         Style[] styles = new Style[6];
@@ -26,6 +27,35 @@ public final class Fonts {
     private static Style pick(Style[] styles) {
         int scale = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
         return styles[Math.max(1, Math.min(styles.length, scale)) - 1];
+    }
+
+    public static MutableText small(String text) {
+        return Text.literal(text).setStyle(pick(SMALL));
+    }
+
+    public static int smallWidth(String text) {
+        return width(small(text));
+    }
+
+    public static void drawSmall(DrawContext context, String text, int x, int y, int color) {
+        draw(context, small(text), x, y, color);
+    }
+
+    /** Обрезает строку с многоточием, чтобы она влезла в ширину. */
+    public static String fit(String text, int width, boolean bold) {
+        String cut = text;
+        while (cut.length() > 1 && (bold ? boldWidth(cut) : width(cut)) > width) {
+            cut = cut.substring(0, cut.length() - (cut.endsWith("..") ? 3 : 1)) + "..";
+        }
+        return cut;
+    }
+
+    public static String fitSmall(String text, int width) {
+        String cut = text;
+        while (cut.length() > 3 && smallWidth(cut) > width) {
+            cut = cut.substring(0, cut.length() - (cut.endsWith("..") ? 3 : 1)) + "..";
+        }
+        return cut;
     }
 
     public static MutableText regular(String text) {

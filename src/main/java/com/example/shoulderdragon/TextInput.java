@@ -27,10 +27,10 @@ public class TextInput {
         String shown = empty ? placeholder : text;
         int textWidth = Fonts.width(shown);
         int offset = empty ? 0 : Math.max(0, textWidth - width + 4);
-        Fonts.draw(context, shown, x - offset, y, empty ? 0xFF8F7C82 : 0xFFF1E9EC);
+        Fonts.draw(context, shown, x - offset, y, empty ? 0xFF8A93B0 : 0xFFF2F4FF);
         if (focused && System.currentTimeMillis() / 500 % 2 == 0) {
             int caret = x + (empty ? 0 : textWidth - offset + 1);
-            context.fill(caret, y - 1, caret + 1, y + 9, 0xFFF1E9EC);
+            context.fill(caret, y - 1, caret + 1, y + 9, 0xFFF2F4FF);
         }
         context.disableScissor();
     }

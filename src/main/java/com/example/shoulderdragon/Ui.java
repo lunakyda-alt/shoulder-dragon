@@ -44,6 +44,37 @@ public final class Ui {
         context.getMatrices().popMatrix();
     }
 
+    /** Скруглённый прямоугольник с переходом цвета слева направо. */
+    public static void gradient(DrawContext context, int x, int y, int w, int h, int radius, int from, int to) {
+        int s = begin(context);
+        int px = x * s, py = y * s, pw = w * s, ph = h * s;
+        int r = Math.min(radius * s, Math.min(pw, ph) / 2);
+        for (int i = 0; i < pw; i++) {
+            float t = pw <= 1 ? 0 : i / (float) (pw - 1);
+            int color = blend(from, to, t);
+            double inset = 0;
+            double side = i < r ? r - i - 0.5 : i >= pw - r ? i - (pw - r) + 0.5 : 0;
+            if (side > 0) inset = r - Math.sqrt(Math.max(0, r * r - side * side));
+            int full = (int) Math.ceil(inset);
+            if (full > inset) {
+                int edge = fade(color, (float) (full - inset));
+                context.fill(px + i, py + full - 1, px + i + 1, py + full, edge);
+                context.fill(px + i, py + ph - full, px + i + 1, py + ph - full + 1, edge);
+            }
+            context.fill(px + i, py + full, px + i + 1, py + ph - full, color);
+        }
+        context.getMatrices().popMatrix();
+    }
+
+    private static int blend(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int from = a >>> shift & 255, to = b >>> shift & 255;
+            out |= Math.round(from + (to - from) * t) << shift;
+        }
+        return out;
+    }
+
     public static void circle(DrawContext context, int cx, int cy, float radius, int color) {
         int r = Math.max(1, Math.round(radius));
         round(context, cx - r, cy - r, r * 2, r * 2, r, color);
@@ -103,9 +134,7 @@ public final class Ui {
             3, 10, 2, 3.5f, 2, 3.5f, 8, 1};
     public static final float[] OUTLINE_HEART = {8, 14, 2, 8, 2, 8, 2, 5, 2, 5, 4.5f, 3, 4.5f, 3, 8, 5.5f,
             8, 5.5f, 11.5f, 3, 11.5f, 3, 14, 5, 14, 5, 14, 8, 14, 8, 8, 14};
-    public static final float[] GEAR = {8, 1, 8, 4, 8, 12, 8, 15, 1, 8, 4, 8, 12, 8, 15, 8, 3, 3, 5, 5,
-            11, 11, 13, 13, 13, 3, 11, 5, 5, 11, 3, 13, 6, 5, 10, 5, 10, 5, 11, 6, 11, 6, 11, 10,
-            11, 10, 10, 11, 10, 11, 6, 11, 6, 11, 5, 10, 5, 10, 5, 6, 5, 6, 6, 5};
+    public static final float[] GEAR = {13.16f, 6.81f, 15.13f, 7f, 15.13f, 7f, 15.13f, 9f, 15.13f, 9f, 13.16f, 9.19f, 13.16f, 9.19f, 12.49f, 10.81f, 12.49f, 10.81f, 13.75f, 12.33f, 13.75f, 12.33f, 12.33f, 13.75f, 12.33f, 13.75f, 10.81f, 12.49f, 10.81f, 12.49f, 9.19f, 13.16f, 9.19f, 13.16f, 9f, 15.13f, 9f, 15.13f, 7f, 15.13f, 7f, 15.13f, 6.81f, 13.16f, 6.81f, 13.16f, 5.19f, 12.49f, 5.19f, 12.49f, 3.67f, 13.75f, 3.67f, 13.75f, 2.25f, 12.33f, 2.25f, 12.33f, 3.51f, 10.81f, 3.51f, 10.81f, 2.84f, 9.19f, 2.84f, 9.19f, 0.87f, 9f, 0.87f, 9f, 0.87f, 7f, 0.87f, 7f, 2.84f, 6.81f, 2.84f, 6.81f, 3.51f, 5.19f, 3.51f, 5.19f, 2.25f, 3.67f, 2.25f, 3.67f, 3.67f, 2.25f, 3.67f, 2.25f, 5.19f, 3.51f, 5.19f, 3.51f, 6.81f, 2.84f, 6.81f, 2.84f, 7f, 0.87f, 7f, 0.87f, 9f, 0.87f, 9f, 0.87f, 9.19f, 2.84f, 9.19f, 2.84f, 10.81f, 3.51f, 10.81f, 3.51f, 12.33f, 2.25f, 12.33f, 2.25f, 13.75f, 3.67f, 13.75f, 3.67f, 12.49f, 5.19f, 12.49f, 5.19f, 13.16f, 6.81f, 10.3f, 8f, 9.63f, 9.63f, 9.63f, 9.63f, 8f, 10.3f, 8f, 10.3f, 6.37f, 9.63f, 6.37f, 9.63f, 5.7f, 8f, 5.7f, 8f, 6.37f, 6.37f, 6.37f, 6.37f, 8f, 5.7f, 8f, 5.7f, 9.63f, 6.37f, 9.63f, 6.37f, 10.3f, 8f};
 
     public static final float[] STAR = {8, 1.5f, 9.8f, 6, 9.8f, 6, 14.5f, 6.3f, 14.5f, 6.3f, 10.9f, 9.4f,
             10.9f, 9.4f, 12, 14, 12, 14, 8, 11.4f, 8, 11.4f, 4, 14, 4, 14, 5.1f, 9.4f, 5.1f, 9.4f, 1.5f, 6.3f,
@@ -115,6 +144,21 @@ public final class Ui {
     public static final float[] DOWN = {3, 6, 8, 11, 8, 11, 13, 6};
     public static final float[] UP = {3, 10, 8, 5, 8, 5, 13, 10};
     public static final float[] NEXT = {6, 3, 11, 8, 11, 8, 6, 13};
+
+    public static final float[] TARGET_ICON = {8, 3, 11.5f, 4.5f, 11.5f, 4.5f, 13, 8, 13, 8, 11.5f, 11.5f,
+            11.5f, 11.5f, 8, 13, 8, 13, 4.5f, 11.5f, 4.5f, 11.5f, 3, 8, 3, 8, 4.5f, 4.5f, 4.5f, 4.5f, 8, 3,
+            8, 1, 8, 5, 8, 11, 8, 15, 1, 8, 5, 8, 11, 8, 15, 8};
+    public static final float[] FOLDER = {1.5f, 3.5f, 6, 3.5f, 6, 3.5f, 8, 5.5f, 8, 5.5f, 14.5f, 5.5f, 14.5f, 5.5f,
+            14.5f, 13, 14.5f, 13, 1.5f, 13, 1.5f, 13, 1.5f, 3.5f, 1.5f, 8, 14.5f, 8};
+    public static final float[] PALETTE = {8, 1.5f, 13, 3.5f, 13, 3.5f, 14.5f, 8, 14.5f, 8, 11, 9, 11, 9, 9.5f, 11,
+            9.5f, 11, 10, 14, 10, 14, 5, 13.5f, 5, 13.5f, 1.5f, 9, 1.5f, 9, 2.5f, 4.5f, 2.5f, 4.5f, 8, 1.5f,
+            5, 6, 5.2f, 6, 9, 5, 9.2f, 5, 5, 10, 5.2f, 10};
+    public static final float[] CLIP = {11, 4.5f, 5.5f, 10, 5.5f, 10, 5.5f, 11.5f, 5.5f, 11.5f, 7, 11.5f, 7, 11.5f,
+            13.5f, 5, 13.5f, 5, 13.5f, 2.5f, 13.5f, 2.5f, 11, 1.5f, 11, 1.5f, 3, 9.5f, 3, 9.5f, 3, 13,
+            3, 13, 6, 14.5f, 6, 14.5f, 9, 13.5f, 9, 13.5f, 14, 8.5f};
+    public static final float[] POWER = {8, 1.5f, 8, 8, 5, 3.5f, 2.5f, 6.5f, 2.5f, 6.5f, 2.5f, 10, 2.5f, 10, 5, 13.5f,
+            5, 13.5f, 8, 14.5f, 8, 14.5f, 11, 13.5f, 11, 13.5f, 13.5f, 10, 13.5f, 10, 13.5f, 6.5f,
+            13.5f, 6.5f, 11, 3.5f};
 
     public static final float[] CROSS = {3, 3, 13, 13, 13, 3, 3, 13};
 
