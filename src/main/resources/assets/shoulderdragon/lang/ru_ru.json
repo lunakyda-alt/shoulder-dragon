@@ -162,5 +162,13 @@
   "screen.shoulderdragon.phrase.laugh.0": "Ха-ха!",
   "screen.shoulderdragon.phrase.laugh.1": "Изи",
   "screen.shoulderdragon.phrase.laugh.2": "Лопнул!",
-  "key.shoulderdragon.friend": "Добавить в друзья"
+  "key.shoulderdragon.friend": "Добавить в друзья",
+  "screen.shoulderdragon.category.cosmetic": "Косметика",
+  "screen.shoulderdragon.category.world": "Мир",
+  "screen.shoulderdragon.category.screen": "Экран",
+  "screen.shoulderdragon.category.combat": "Бой",
+  "screen.shoulderdragon.category.settings": "Настройки",
+  "screen.shoulderdragon.module.testplayer": "Тестовый игрок",
+  "screen.shoulderdragon.module.resethud": "Сбросить HUD",
+  "screen.shoulderdragon.ambience.ribbon": "Шлейф за тобой"
 }

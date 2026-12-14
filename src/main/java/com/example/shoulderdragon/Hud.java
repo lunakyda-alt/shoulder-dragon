@@ -3,6 +3,7 @@ package com.example.shoulderdragon;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -295,52 +296,56 @@ public final class Hud {
 
         String name = hidden ? "???" : target == null ? client.player.getName().getString()
                 : target.getName().getString();
-        float health = target == null ? 2f : target.getHealth() + target.getAbsorptionAmount();
+        float max = target == null ? 20f : Math.max(1f, target.getMaxHealth());
+        float health = target == null ? 24f : target.getHealth() + target.getAbsorptionAmount();
         String number = hidden ? "?" : String.valueOf((int) Math.ceil(health));
-
-        List<ItemStack> items = new ArrayList<>();
         LivingEntity wearer = target == null ? client.player : target;
-        int armorCount = 0;
+
+        List<ItemStack> armor = new ArrayList<>();
+        List<ItemStack> hands = new ArrayList<>();
         if (!hidden) {
             for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                    EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND, EquipmentSlot.MAINHAND}) {
+                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                 ItemStack stack = wearer.getEquippedStack(slot);
-                if (stack.isEmpty()) continue;
-                items.add(stack);
-                if (slot.isArmorSlot()) armorCount++;
+                if (!stack.isEmpty()) armor.add(stack);
+            }
+            for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
+                ItemStack stack = wearer.getEquippedStack(slot);
+                if (!stack.isEmpty()) hands.add(stack);
             }
         }
 
-        int w = Math.max(150, Math.max(Fonts.boldWidth(name) + 80, items.size() * 14 + 48));
+        int w = Math.max(156, Fonts.boldWidth(name) + 90);
         Bounds b = place(context, element, w, 40);
-        // невидимка: панель полупрозрачная
-        int back = hidden ? 0x60151518 : 0xD8151518;
         int alpha = hidden ? 0x80000000 : 0xFF000000;
-        Ui.round(context, b.x, b.y, w, 40, 7, back);
-        int accent = DragonConfig.get().accentColor();
+        // тёплая полупрозрачная панель; у невидимки ещё прозрачнее
+        Ui.round(context, b.x, b.y, w, 40, 8, hidden ? 0x503E3320 : 0xC4463A24);
+        Ui.round(context, b.x + 1, b.y + 1, w - 2, 1, 0, hidden ? 0x10FFFFFF : 0x22FFFFFF);
 
         if (!hidden && wearer instanceof AbstractClientPlayerEntity player) {
-            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 5, b.y + 5, 30, -1);
+            PlayerSkinDrawer.draw(context, player.getSkin(), b.x + 4, b.y + 4, 32, -1);
         } else {
-            Ui.round(context, b.x + 5, b.y + 5, 30, 30, 5, alpha | 0x3A3A42);
+            Ui.round(context, b.x + 4, b.y + 4, 32, 32, 6, alpha | 0x2E2A24);
             String letter = hidden ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
             Fonts.drawBold(context, letter, b.x + 20 - Fonts.boldWidth(letter) / 2, b.y + 16, alpha | 0xFFFFFF);
         }
-        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 5, b.y + 5, 30, 30, 5, 0x70FF3040);
+        if (target != null && target.hurtTime > 0) Ui.round(context, b.x + 4, b.y + 4, 32, 32, 6, 0x70FF3040);
 
-        Fonts.drawBold(context, name, b.x + 41, b.y + 6, alpha | 0xF1E9EC);
-        int numberWidth = Fonts.boldWidth(number);
-        Fonts.drawBold(context, number, b.x + w - 20 - numberWidth, b.y + 6, alpha | 0xFF4A55);
-        Ui.icon(context, Ui.HEART, b.x + w - 17, b.y + 4, 11, 2.2f, alpha | 0xFF4A55);
-        // как на образце: броня под ником, то, что в руках, у правого края
-        int armorX = b.x + 40, handX = b.x + w - 17;
-        for (int i = items.size() - 1; i >= 0; i--) {
-            if (i >= armorCount) {
-                item(context, items.get(i), handX, b.y + 21, 0.8f);
-                handX -= 13;
-            }
+        Fonts.drawBold(context, name, b.x + 42, b.y + 7, alpha | 0xFFFFFF);
+        for (int i = 0; i < 4; i++) {
+            int x = b.x + 42 + i * 15;
+            Ui.round(context, x, b.y + 21, 13, 13, 3, hidden ? 0x20000000 : 0x40000000);
+            if (i < armor.size()) item(context, armor.get(i), x + 1, b.y + 22, 0.7f);
         }
-        for (int i = 0; i < armorCount; i++) item(context, items.get(i), armorX + i * 13, b.y + 21, 0.8f);
+
+        // здоровье в цветной «таблетке» справа сверху
+        float part = health / max;
+        int tone = hidden ? 0x808080 : part > 0.5f ? 0x3FBF5A : part > 0.25f ? 0xD9A32B : 0xD9434F;
+        int pill = Fonts.boldWidth(number) + 19;
+        Ui.round(context, b.x + w - pill - 5, b.y + 5, pill, 14, 5, (hidden ? 0x60000000 : 0xD0000000) | tone);
+        Fonts.drawBold(context, number, b.x + w - pill - 1, b.y + 8, alpha | 0xFFFFFF);
+        Ui.icon(context, Ui.OUTLINE_HEART, b.x + w - 17, b.y + 7, 10, 1.7f, alpha | 0xFFFFFF);
+        for (int i = 0; i < hands.size(); i++) item(context, hands.get(i), b.x + w - 18 - i * 14, b.y + 22, 0.8f);
         return b;
     }
 
@@ -405,14 +410,10 @@ public final class Hud {
         if (!c.ambience) return;
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
         if (c.tint) context.fill(0, 0, w, h, Shapes.alpha(c.accentColor(), 0.08f));
-        if (!c.frost) return;
-        int depth = 28;
-        context.fillGradient(0, 0, w, depth, 0x70CDE8FF, 0x00CDE8FF);
-        context.fillGradient(0, h - depth, w, h, 0x00CDE8FF, 0x70CDE8FF);
-        for (int i = 0; i < depth; i++) {
-            int color = Shapes.alpha(0xFFCDE8FF, 0.44f * (1 - i / (float) depth));
-            context.fill(i, 0, i + 1, h, color);
-            context.fill(w - i - 1, 0, w - i, h, color);
+        if (c.frost) {
+            context.drawTexture(RenderPipelines.GUI_TEXTURED,
+                    Identifier.of(ShoulderDragonClient.MOD_ID, "textures/entity/frost.png"),
+                    0, 0, 0f, 0f, w, h, w, h);
         }
     }
 

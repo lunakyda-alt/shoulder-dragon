@@ -53,6 +53,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
             while (friendKey.wasPressed()) Friends.toggle(client);
             KillEffects.tick(client);
             Winter.tick(client);
+            TestDummy.tick(client);
         });
 
         // Дракончик на плече и на голове (рисуется вместе с игроком)
@@ -81,6 +82,11 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 WorldVisuals.hit(entity);
                 Targets.set(entity, 60, true);
                 if (entity instanceof LivingEntity living) KillEffects.hit(living);
+                // тестовый игрок живёт только у тебя, серверу про удар не сообщаем
+                if (TestDummy.is(entity)) {
+                    TestDummy.hit();
+                    return ActionResult.FAIL;
+                }
             }
             return ActionResult.PASS;
         });

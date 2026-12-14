@@ -28,14 +28,16 @@ public final class KillEffects {
     private static final int FLY_IN = 20;
     private static final int POP = 70;
     private static final int DRAGON_END = 95;
-    private static final int PARTICLES_END = 80;
+    private static final int PARTICLES_END = 120;
+    private static final int CLOUD_END = 170;
 
     private static final class Kill {
         Vec3d pos;
         Vec3d from;
         float width;
         float height;
-        List<Vec3d> body;
+        List<Cloud.Dot> body;
+        float yaw;
         boolean dragon;
         int age;
     }
@@ -50,7 +52,7 @@ public final class KillEffects {
     }
 
     public static boolean dragonBusy() {
-        return KILLS.stream().anyMatch(k -> k.dragon);
+        return KILLS.stream().anyMatch(k -> k.dragon && k.age <= DRAGON_END);
     }
 
     public static void tick(MinecraftClient client) {
@@ -91,7 +93,7 @@ public final class KillEffects {
                     client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.ENTITY_ITEM_PICKUP, 0.5f, 1f));
                 }
             }
-            if (kill.age > (kill.dragon ? DRAGON_END : PARTICLES_END)) kills.remove();
+            if (kill.age > (kill.dragon ? CLOUD_END : PARTICLES_END)) kills.remove();
         }
     }
 
@@ -105,35 +107,19 @@ public final class KillEffects {
         kill.height = target.getHeight();
         kill.dragon = config.killEffect == DragonConfig.KillEffect.DRAGON && config.enabled && !dragonBusy();
         kill.from = DragonPositions.current(client.player, 0, 1f);
-        kill.body = silhouette(target);
+        kill.body = Cloud.make(shape(target), RANDOM.nextLong());
+        kill.yaw = -target.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        if (KILLS.size() >= 3) KILLS.remove(0);
         KILLS.add(kill);
     }
 
-    /** Точки по поверхности тела: для людей голова, туловище, руки и ноги, для остальных коробка. */
-    private static List<Vec3d> silhouette(LivingEntity target) {
-        List<Vec3d> points = new ArrayList<>();
+    /** Коробки, из которых складывается тело: для людей по частям, для остальных одна. */
+    private static double[][] shape(LivingEntity target) {
         if (target instanceof PlayerEntity || (target.getHeight() > 1.6f && target.getWidth() < 0.8f)) {
-            float[][] parts = {{-4, 24, -4, 4, 32, 4}, {-4, 12, -2, 4, 24, 2}, {-8, 12, -2, -4, 24, 2},
-                    {4, 12, -2, 8, 24, 2}, {-4, 0, -2, 0, 12, 2}, {0, 0, -2, 4, 12, 2}};
-            for (float[] p : parts) surface(points, p, 2f, 0.9375f / 16f);
-        } else {
-            float w = target.getWidth() * 8, h = target.getHeight() * 16;
-            surface(points, new float[] {-w, 0, -w, w, h, w}, Math.max(2f, h / 14), 1f / 16f);
+            return Cloud.human();
         }
-        float yaw = -target.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
-        return points.stream().map(p -> p.rotateY(yaw)).toList();
-    }
-
-    private static void surface(List<Vec3d> out, float[] box, float step, float scale) {
-        for (float x = box[0]; x <= box[3]; x += step) {
-            for (float y = box[1]; y <= box[4]; y += step) {
-                for (float z = box[2]; z <= box[5]; z += step) {
-                    boolean skin = x == box[0] || y == box[1] || z == box[2]
-                            || x + step > box[3] || y + step > box[4] || z + step > box[5];
-                    if (skin) out.add(new Vec3d(x * scale, y * scale, z * scale));
-                }
-            }
-        }
+        double w = target.getWidth() / 2, h = target.getHeight();
+        return new double[][] {{-w, 0, -w, w, h, w}};
     }
 
     public static void render(WorldRenderContext context) {
@@ -147,35 +133,48 @@ public final class KillEffects {
         for (Kill kill : KILLS) {
             float age = kill.age + tickDelta;
             particles(context, matrices, camera, kill, age, accent);
-            if (kill.dragon) dragon(context, matrices, camera, kill, age, tickDelta);
+            if (kill.dragon && age <= DRAGON_END) dragon(context, matrices, camera, kill, age, tickDelta);
         }
     }
 
+    /** Тысячи частиц в форме тела, каждая гаснет в своё время. */
     private static void particles(WorldRenderContext context, MatrixStack matrices, Vec3d camera, Kill kill,
                                   float age, int accent) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        float burst = kill.dragon ? POP : 30;
-        float life = kill.dragon ? DRAGON_END : PARTICLES_END;
-        float apart = Math.max(0, age - burst) / (life - burst);
+        // в режиме дракона тело рассыпается, когда хвост сжался
         if (kill.dragon && age < FLY_IN) return;
-        VertexConsumer buffer = context.consumers().getBuffer(Shapes.layer("flake"));
-        int i = 0;
-        for (Vec3d p : kill.body) {
-            Random random = new Random(i++ * 7919L);
-            double spread = kill.dragon ? 3.0 : 0.8;
-            Vec3d drift = new Vec3d(random.nextDouble() - 0.5, random.nextDouble() * 0.9, random.nextDouble() - 0.5)
-                    .multiply(spread * apart * apart + (kill.dragon ? 1.5 * apart : 0.3 * apart));
-            // в хватке хвоста силуэт сжимается
-            double squeeze = kill.dragon ? 1 - 0.35 * MathHelper.clamp((age - FLY_IN) / (POP - FLY_IN), 0f, 1f) : 1;
-            if (apart > 0) squeeze = 1;
-            Vec3d at = kill.pos.add(p.x * squeeze, p.y, p.z * squeeze).add(drift);
-            float twinkle = 0.75f + 0.25f * MathHelper.sin(age * 0.5f + i);
-            int color = DragonMesh.mix(accent, 0xFFFFFFFF, random.nextFloat() * 0.7f);
-            matrices.push();
-            matrices.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-            matrices.multiply(client.gameRenderer.getCamera().getRotation());
-            Shapes.sprite(buffer, matrices.peek(), 0.045f * twinkle, Shapes.alpha(color, 1f - apart));
-            matrices.pop();
+        float start = kill.dragon ? POP : 25;
+        float life = kill.dragon ? CLOUD_END : PARTICLES_END;
+        float time = MathHelper.clamp((age - start) / (life - start), 0f, 1f);
+        double squeeze = kill.dragon && age < POP
+                ? 1 - 0.3 * MathHelper.clamp((age - FLY_IN) / (POP - FLY_IN), 0f, 1f) : 1;
+        double burst = kill.dragon ? 3.5 : 1;
+
+        var view = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+        org.joml.Vector3f right = new org.joml.Vector3f(1, 0, 0).rotate(view);
+        org.joml.Vector3f up = new org.joml.Vector3f(0, 1, 0).rotate(view);
+        VertexConsumer buffer = context.consumers().getBuffer(Shapes.layer("glow"));
+        MatrixStack.Entry entry = matrices.peek();
+        float cos = MathHelper.cos(kill.yaw), sin = MathHelper.sin(kill.yaw);
+        float ox = (float) (kill.pos.x - camera.x), oy = (float) (kill.pos.y - camera.y),
+                oz = (float) (kill.pos.z - camera.z);
+        int hot = DragonMesh.mix(accent, 0xFFFF3A6E, 0.4f);
+
+        for (Cloud.Dot dot : kill.body) {
+            float alpha = time < dot.fade() * 0.6f ? 1f : 1f - (time - dot.fade() * 0.6f) / 0.4f;
+            if (alpha <= 0f) continue;
+            double push = time * time * burst;
+            double x = (dot.x() * cos + dot.z() * sin) * squeeze + dot.vx() * push;
+            double z = (dot.z() * cos - dot.x() * sin) * squeeze + dot.vz() * push;
+            double y = dot.y() + dot.vy() * push + Math.sin(age * 0.15 + dot.tone() * 30) * 0.012;
+            float half = dot.size() * (0.85f + 0.15f * MathHelper.sin(age * 0.4f + dot.tone() * 50));
+            int color = Shapes.alpha(DragonMesh.mix(hot, 0xFFFFE3EE, dot.tone()), 0.85f * alpha);
+            float px = ox + (float) x, py = oy + (float) y, pz = oz + (float) z;
+            float ax = (right.x + up.x) * half, ay = (right.y + up.y) * half, az = (right.z + up.z) * half;
+            float bx = (right.x - up.x) * half, by = (right.y - up.y) * half, bz = (right.z - up.z) * half;
+            Shapes.textured(buffer, entry, px - ax, py - ay, pz - az, 0, 1, color, 0xF000F0);
+            Shapes.textured(buffer, entry, px + bx, py + by, pz + bz, 1, 1, color, 0xF000F0);
+            Shapes.textured(buffer, entry, px + ax, py + ay, pz + az, 1, 0, color, 0xF000F0);
+            Shapes.textured(buffer, entry, px - bx, py - by, pz - bz, 0, 0, color, 0xF000F0);
         }
     }
 

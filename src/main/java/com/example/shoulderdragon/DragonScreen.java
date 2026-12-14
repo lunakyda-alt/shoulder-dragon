@@ -23,8 +23,11 @@ public class DragonScreen extends Screen {
     private static final int GAP = 5;
     private static final int ROW_H = 22;
 
-    private static final float[][] ICONS = {Ui.SPARKLE, Ui.MOUNTAIN, Ui.SCREEN, Ui.SHIELD};
-    private static final int CATEGORIES = 4;
+    // 0 косметика, 1 мир, 2 экран, 3 бой, 4 настройки
+    private static final float[][] ICONS = {Ui.SPARKLE, Ui.MOUNTAIN, Ui.SCREEN, Ui.SHIELD, Ui.GEAR};
+    private static final String[] NAMES = {"cosmetic", "world", "screen", "combat", "settings"};
+    private static final int CATEGORIES = 5;
+    private static final int SIDE_W = 92;
 
     /** Настройка на странице функции. slider == null: кнопка с вариантами. */
     private record Option(String key, Supplier<Text> value, Runnable click, Slider slider) {}
@@ -35,7 +38,7 @@ public class DragonScreen extends Screen {
     // модуль без переключателя (on == null) это кнопка
 
     private final List<Module> modules = new ArrayList<>();
-    private static int category = 0;
+    private static int category = 1;
     private Module opened;
     private Option dragging;
     private int scroll;
@@ -143,25 +146,39 @@ public class DragonScreen extends Screen {
         module("armor", 2, () -> c.armorHud, v -> c.armorHud = v);
         module("potions", 2, () -> c.potionHud, v -> c.potionHud = v);
         module("targethud", 2, () -> c.targetHud, v -> c.targetHud = v);
-        modules.add(new Module("edithud", 2, null, () -> {
+        modules.add(new Module("testplayer", 4, TestDummy::enabled, TestDummy::toggle, List.of()));
+        modules.add(new Module("edithud", 4, null, () -> {
             if (client != null) client.setScreen(new HudEditScreen());
+        }, List.of()));
+        modules.add(new Module("resethud", 4, null, () -> {
+            c.hudPos.clear();
+            DragonConfig.save();
         }, List.of()));
     }
 
     // ---------- размеры ----------
 
-    private int panelW() { return Math.min(440, width - 8); }
+    private int panelW() { return Math.min(470, width - 8); }
     private int panelH() { return Math.min(264, height - 8); }
     private int left() { return (width - panelW()) / 2; }
     private int top() { return (height - panelH()) / 2; }
-    private int contentX() { return left() + 44; }
+    private int contentX() { return left() + SIDE_W; }
     private int contentY() { return top() + 34; }
-    private int contentW() { return panelW() - 52; }
+    private int contentW() { return panelW() - SIDE_W - 8; }
     private int contentH() { return panelH() - 40; }
     private int cardW() { return (contentW() - GAP) / 2; }
     private int previewW() { return 92; }
     private int optionW() { return contentW() - previewW() - GAP; }
     private int accentX(int i) { return left() + panelW() - 12 - (DragonConfig.ACCENTS.length - 1 - i) * 17 - 6; }
+
+    /** Мир, экран и бой сверху; косметика и настройки прижаты к низу. */
+    private int categoryY(int i) {
+        return switch (i) {
+            case 0 -> top() + panelH() - 50;
+            case 4 -> top() + panelH() - 27;
+            default -> top() + 37 + (i - 1) * 23;
+        };
+    }
 
     private List<Module> visible() {
         String q = query.trim().toLowerCase(Locale.ROOT);
@@ -181,14 +198,17 @@ public class DragonScreen extends Screen {
         Ui.round(context, x - 1, y - 1, panelW() + 2, panelH() + 2, 13, Shapes.alpha(accent, 0.25f));
         Ui.round(context, x, y, panelW(), panelH(), 12, 0xF4231619);
 
-        // значок мода и категории
-        Ui.icon(context, Ui.WING, x + 12, y + 6, 20, 1.3f, accent);
-        context.fill(x + 9, y + 28, x + 35, y + 29, 0x40FFFFFF);
+        // боковая колонка: основные разделы сверху, MISC внизу
+        Ui.icon(context, Ui.WING, x + 10, y + 7, 18, 1.3f, accent);
+        Fonts.drawBold(context, "Dragon", x + 33, y + 12, 0xFFF1E9EC);
+        context.fill(x + 9, y + 30, x + SIDE_W - 9, y + 31, 0x40FFFFFF);
+        Fonts.draw(context, "MISC", x + 12, categoryY(0) - 12, 0xFF8F7C82);
         for (int i = 0; i < CATEGORIES; i++) {
-            int by = y + 36 + i * 34;
+            int by = categoryY(i);
             boolean active = category == i && query.isEmpty();
-            Ui.round(context, x + 8, by, 28, 28, 8, active ? Shapes.alpha(accent, 0.55f) : 0x22FF8090);
-            Ui.icon(context, ICONS[i], x + 14, by + 6, 16, 1.4f, active ? 0xFFFFFFFF : accent);
+            Ui.round(context, x + 7, by, SIDE_W - 14, 20, 7, active ? Shapes.alpha(accent, 0.55f) : 0x18FF8090);
+            Ui.icon(context, ICONS[i], x + 12, by + 4, 12, 1.5f, active ? 0xFFFFFFFF : accent);
+            Fonts.draw(context, Fonts.tr("category." + NAMES[i]), x + 29, by + 6, active ? 0xFFFFFFFF : 0xFFC9B4BA);
         }
 
         // поиск и цвета темы
@@ -328,7 +348,7 @@ public class DragonScreen extends Screen {
             }
         }
         for (int i = 0; i < CATEGORIES; i++) {
-            if (inside(mx, my, left() + 8, top() + 36 + i * 34, 28, 28)) {
+            if (inside(mx, my, left() + 7, categoryY(i), SIDE_W - 14, 20)) {
                 category = i;
                 opened = null;
                 scroll = 0;

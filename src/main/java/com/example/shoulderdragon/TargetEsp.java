@@ -7,11 +7,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 /** Метка на цели. Рисуется с учётом глубины, поэтому сквозь стены не видна. */
 public final class TargetEsp {
@@ -38,7 +37,7 @@ public final class TargetEsp {
         matrices.push();
         matrices.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
         switch (config.marker) {
-            case LIGHTNING -> lightning(buffer, matrices.peek(), camera.subtract(pos), width, height, time, color);
+            case LIGHTNING -> lightning(context, matrices.peek(), camera.subtract(pos), width, height, time, color);
             case SCAN -> scan(buffer, matrices.peek(), width, height, time, color);
             case SQUARE -> {
                 // квадрат чуть ближе к камере, чтобы не застревал внутри модели
@@ -68,61 +67,51 @@ public final class TargetEsp {
         matrices.pop();
     }
 
-    /** Молнии, которые бьют вокруг цели и каждые доли секунды меняют форму. */
-    private static void lightning(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, float width,
+    /** Молнии вокруг цели: цветной свет складывается с картинкой, сердцевина белая. */
+    private static void lightning(WorldRenderContext context, MatrixStack.Entry entry, Vec3d camera, float width,
                                   float height, float time, int color) {
-        long step = (long) (time * 11);
-        int glow = DragonMesh.mix(color, 0xFF7B4DFF, 0.45f);
-        for (int bolt = 0; bolt < 6; bolt++) {
-            Random random = new Random(step * 31 + bolt);
-            double a = random.nextDouble() * Math.PI * 2;
-            double b = a + 1.2 + random.nextDouble() * 2.4;
-            double radius = width * 0.7;
-            Vec3d from = new Vec3d(Math.cos(a) * radius, random.nextDouble() * height, Math.sin(a) * radius);
-            Vec3d to = new Vec3d(Math.cos(b) * radius, random.nextDouble() * height, Math.sin(b) * radius);
-            List<Vec3d> points = new ArrayList<>();
-            points.add(from);
-            split(points, random, from, to, 0.28, 4);
-            draw(buffer, entry, camera, points, glow, 1f);
-            // ответвления
-            for (int i = 3; i < points.size() - 2; i += 5) {
-                Vec3d start = points.get(i);
-                Vec3d end = start.add((random.nextDouble() - 0.5) * 0.7, (random.nextDouble() - 0.6) * 0.7,
-                        (random.nextDouble() - 0.5) * 0.7);
-                List<Vec3d> branch = new ArrayList<>();
-                branch.add(start);
-                split(branch, random, start, end, 0.14, 3);
-                draw(buffer, entry, camera, branch, glow, 0.5f);
-            }
+        List<Bolts.Bolt> bolts = Bolts.make(time, width, height);
+        int glow = DragonMesh.mix(color, 0xFF6E46FF, 0.55f);
+
+        VertexConsumer core = context.consumers().getBuffer(Shapes.layer());
+        for (Bolts.Bolt bolt : bolts) {
+            ribbon(core, entry, camera, bolt, 0.026f, Shapes.alpha(glow, 0.55f * bolt.alpha()), 0);
+            ribbon(core, entry, camera, bolt, 0.009f, Shapes.alpha(0xFFF6F2FF, bolt.alpha()), 0.004);
+        }
+        VertexConsumer light = context.consumers().getBuffer(RenderLayers.lightning());
+        for (Bolts.Bolt bolt : bolts) {
+            flat(light, entry, camera, bolt, 0.075f, Shapes.alpha(glow, 0.2f * bolt.alpha()));
+            flat(light, entry, camera, bolt, 0.032f, Shapes.alpha(glow, 0.45f * bolt.alpha()));
         }
     }
 
-    private static void split(List<Vec3d> points, Random random, Vec3d from, Vec3d to, double jitter, int depth) {
-        if (depth == 0) {
-            points.add(to);
-            return;
+    /** Лента вдоль ломаной, повёрнутая к камере. */
+    private static void ribbon(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, Bolts.Bolt bolt,
+                               float width, int color, double lift) {
+        List<double[]> points = bolt.points();
+        for (int i = 0; i + 1 < points.size(); i++) {
+            Vec3d a = new Vec3d(points.get(i)[0], points.get(i)[1], points.get(i)[2]);
+            Vec3d b = new Vec3d(points.get(i + 1)[0], points.get(i + 1)[1], points.get(i + 1)[2]);
+            Vec3d toCamera = camera.subtract(a).normalize();
+            Vec3d side = b.subtract(a).crossProduct(toCamera).normalize().multiply(width * bolt.scale());
+            Vec3d toward = toCamera.multiply(lift);
+            point(buffer, entry, a.add(side).add(toward), color);
+            point(buffer, entry, a.subtract(side).add(toward), color);
+            point(buffer, entry, b.subtract(side).add(toward), color);
+            point(buffer, entry, b.add(side).add(toward), color);
         }
-        Vec3d middle = from.add(to).multiply(0.5).add((random.nextDouble() - 0.5) * jitter * 2,
-                (random.nextDouble() - 0.5) * jitter * 2, (random.nextDouble() - 0.5) * jitter * 2);
-        split(points, random, from, middle, jitter * 0.55, depth - 1);
-        split(points, random, middle, to, jitter * 0.55, depth - 1);
     }
 
-    /** Три слоя: широкое свечение, цветная середина и белая сердцевина. Ленты повёрнуты к камере. */
-    private static void draw(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, List<Vec3d> points,
-                             int color, float scale) {
-        float[] widths = {0.075f, 0.028f, 0.009f};
-        int[] colors = {Shapes.alpha(color, 0.16f), Shapes.alpha(color, 0.6f), 0xFFFFFFFF};
-        for (int layer = 0; layer < 3; layer++) {
-            for (int i = 0; i + 1 < points.size(); i++) {
-                Vec3d a = points.get(i), b = points.get(i + 1);
-                Vec3d side = b.subtract(a).crossProduct(camera.subtract(a)).normalize()
-                        .multiply(widths[layer] * scale);
-                Vec3d toward = camera.subtract(a).normalize().multiply(0.002 * layer);
-                point(buffer, entry, a.add(side).add(toward), colors[layer]);
-                point(buffer, entry, a.subtract(side).add(toward), colors[layer]);
-                point(buffer, entry, b.subtract(side).add(toward), colors[layer]);
-                point(buffer, entry, b.add(side).add(toward), colors[layer]);
+    /** То же для слоя свечения: у него только позиция и цвет. */
+    private static void flat(VertexConsumer buffer, MatrixStack.Entry entry, Vec3d camera, Bolts.Bolt bolt,
+                             float width, int color) {
+        List<double[]> points = bolt.points();
+        for (int i = 0; i + 1 < points.size(); i++) {
+            Vec3d a = new Vec3d(points.get(i)[0], points.get(i)[1], points.get(i)[2]);
+            Vec3d b = new Vec3d(points.get(i + 1)[0], points.get(i + 1)[1], points.get(i + 1)[2]);
+            Vec3d side = b.subtract(a).crossProduct(camera.subtract(a)).normalize().multiply(width * bolt.scale());
+            for (Vec3d p : new Vec3d[] {a.add(side), a.subtract(side), b.subtract(side), b.add(side)}) {
+                buffer.vertex(entry, (float) p.x, (float) p.y, (float) p.z).color(color);
             }
         }
     }

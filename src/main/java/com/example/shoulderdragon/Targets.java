@@ -18,6 +18,8 @@ public final class Targets {
     }
 
     public static LivingEntity get() {
+        // пока включён тестовый игрок, панель и метка показывают его
+        if (target == null) return TestDummy.get();
         return target;
     }
 

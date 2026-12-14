@@ -162,5 +162,13 @@
   "screen.shoulderdragon.phrase.laugh.0": "Ha-ha!",
   "screen.shoulderdragon.phrase.laugh.1": "Easy",
   "screen.shoulderdragon.phrase.laugh.2": "Pop!",
-  "key.shoulderdragon.friend": "Add friend"
+  "key.shoulderdragon.friend": "Add friend",
+  "screen.shoulderdragon.category.cosmetic": "Cosmetics",
+  "screen.shoulderdragon.category.world": "World",
+  "screen.shoulderdragon.category.screen": "Screen",
+  "screen.shoulderdragon.category.combat": "Combat",
+  "screen.shoulderdragon.category.settings": "Settings",
+  "screen.shoulderdragon.module.testplayer": "Test player",
+  "screen.shoulderdragon.module.resethud": "Reset HUD",
+  "screen.shoulderdragon.ambience.ribbon": "Trail"
 }

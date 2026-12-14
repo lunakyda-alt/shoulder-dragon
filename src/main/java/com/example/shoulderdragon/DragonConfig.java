@@ -98,6 +98,7 @@ public class DragonConfig {
     public boolean snowCover = true;
     public boolean footprints = true;
     public boolean sparkles = true;
+    public boolean ribbon = true;
     public boolean fireflies = false;
     public boolean petals = false;
     public TimeMode time = TimeMode.OFF;
