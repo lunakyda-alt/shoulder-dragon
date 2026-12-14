@@ -15,6 +15,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
@@ -35,7 +36,8 @@ public final class Hud {
 
     public enum Element {
         WATERMARK(0.01f, 0.02f), ARRAYLIST(0.99f, 0.02f), INFO(0.01f, 0.98f), KEYSTROKES(0.01f, 0.45f),
-        ARMOR(0.72f, 0.98f), POTIONS(0.99f, 0.6f), TARGET(0.62f, 0.62f), COOLDOWNS(0.3f, 0.72f);
+        ARMOR(0.72f, 0.98f), POTIONS(0.99f, 0.6f), TARGET(0.62f, 0.62f), COOLDOWNS(0.3f, 0.72f),
+        INVENTORY(0.99f, 0.8f), KEYS(0.01f, 0.4f), STATS(0.01f, 0.62f), NOTICES(0.99f, 0.99f);
 
         final float x;
         final float y;
@@ -56,6 +58,10 @@ public final class Hud {
                 case POTIONS -> c.potionHud;
                 case TARGET -> c.targetHud;
                 case COOLDOWNS -> c.cooldowns;
+                case INVENTORY -> c.inventoryHud;
+                case KEYS -> c.keysHud;
+                case STATS -> c.statsHud;
+                case NOTICES -> c.notices;
             };
         }
     }
@@ -125,6 +131,10 @@ public final class Hud {
             case POTIONS -> potions(context, element, preview);
             case TARGET -> target(context, element, preview);
             case COOLDOWNS -> cooldowns(context, element, preview);
+            case INVENTORY -> inventory(context, element);
+            case KEYS -> keys(context, element);
+            case STATS -> stats(context, element);
+            case NOTICES -> notices(context, element, preview);
         };
     }
 
@@ -166,9 +176,9 @@ public final class Hud {
     private static Bounds arrayList(DrawContext context, Element element, boolean preview) {
         DragonConfig c = DragonConfig.get();
         boolean[] on = {c.enabled, c.chinaHat, c.targetEsp, c.blockOverlay, c.hitBubble, c.jumpCircles,
-                c.fullBright, c.crosshair, c.ambience, c.nametags, c.noFriendDamage};
+                c.fullBright, c.crosshair, c.ambience, c.nametags, c.noFriendDamage, c.hitEffect};
         String[] keys = {"dragon", "chinahat", "targetesp", "blockoverlay", "hitbubble", "jumpcircles",
-                "fullbright", "crosshair", "ambience", "nametags", "nofriend"};
+                "fullbright", "crosshair", "ambience", "nametags", "nofriend", "hiteffect"};
         List<String> names = new ArrayList<>();
         for (int i = 0; i < on.length; i++) {
             if (on[i]) names.add(Fonts.tr("module." + keys[i]));
@@ -365,6 +375,106 @@ public final class Hud {
                 Fonts.drawBold(context, count, x + 13 - Fonts.boldWidth(count), y + 6, 0xFFFFFFFF);
             }
         }
+    }
+
+    /** Заголовок панели: значок, название и черта под ними. */
+    private static void header(DrawContext context, Bounds b, float[] icon, String title) {
+        panel(context, b.x, b.y, b.w, b.h);
+        Ui.icon(context, icon, b.x + 6, b.y + 4, 10, 1.5f, DragonConfig.get().accentColor());
+        Fonts.drawBold(context, title, b.x + 20, b.y + 5, 0xFFF4F4F6);
+        context.fill(b.x + 5, b.y + 17, b.x + b.w - 5, b.y + 18, 0x14FFFFFF);
+    }
+
+    private static Bounds inventory(DrawContext context, Element element) {
+        var items = MinecraftClient.getInstance().player.getInventory();
+        Bounds b = place(context, element, 9 * 15 + 9, 3 * 15 + 24);
+        header(context, b, Ui.SPARKLE, Fonts.tr("module.inventory"));
+        for (int i = 0; i < 27; i++) {
+            int x = b.x + 5 + (i % 9) * 15, y = b.y + 21 + (i / 9) * 15;
+            Ui.round(context, x, y, 13, 13, 3, 0x14FFFFFF);
+            ItemStack stack = items.getStack(9 + i);
+            if (stack.isEmpty()) continue;
+            item(context, stack, x + 1, y + 1, 0.7f);
+            if (stack.getCount() > 1) {
+                String count = String.valueOf(stack.getCount());
+                Fonts.drawBold(context, count, x + 14 - Fonts.boldWidth(count), y + 6, 0xFFFFFFFF);
+            }
+        }
+        return b;
+    }
+
+    private static Bounds keys(DrawContext context, Element element) {
+        String[] names = {"key.shoulderdragon.menu", "key.shoulderdragon.happy", "key.shoulderdragon.friend"};
+        List<String[]> rows = new ArrayList<>();
+        int w = 100;
+        for (var binding : MinecraftClient.getInstance().options.allKeys) {
+            for (String name : names) {
+                if (!binding.getId().equals(name)) continue;
+                String label = Text.translatable(name).getString();
+                String key = binding.getBoundKeyLocalizedText().getString();
+                rows.add(new String[] {label, key});
+                w = Math.max(w, Fonts.width(label) + Fonts.width(key) + 30);
+            }
+        }
+        Bounds b = place(context, element, w, 21 + rows.size() * 13);
+        header(context, b, Ui.GEAR, Fonts.tr("module.keys"));
+        for (int i = 0; i < rows.size(); i++) {
+            int y = b.y + 21 + i * 13;
+            Fonts.draw(context, rows.get(i)[0], b.x + 7, y, TEXT);
+            Fonts.drawBold(context, rows.get(i)[1], b.x + w - 7 - Fonts.boldWidth(rows.get(i)[1]), y,
+                    DragonConfig.get().accentColor());
+        }
+        return b;
+    }
+
+    private static final long STARTED = System.currentTimeMillis();
+
+    private static Bounds stats(DrawContext context, Element element) {
+        long seconds = (System.currentTimeMillis() - STARTED) / 1000;
+        String[][] rows = {
+                {Fonts.tr("stats.time"), String.format(Locale.ROOT, "%d:%02d:%02d",
+                        seconds / 3600, seconds / 60 % 60, seconds % 60)},
+                {Fonts.tr("stats.kills"), String.valueOf(KillEffects.kills())}};
+        Bounds b = place(context, element, 108, 21 + rows.length * 13);
+        header(context, b, Ui.STAR, Fonts.tr("module.stats"));
+        for (int i = 0; i < rows.length; i++) {
+            int y = b.y + 21 + i * 13;
+            Fonts.draw(context, rows[i][0], b.x + 7, y, DIM);
+            Fonts.drawBold(context, rows[i][1], b.x + b.w - 7 - Fonts.boldWidth(rows[i][1]), y, TEXT);
+        }
+        return b;
+    }
+
+    private static Bounds notices(DrawContext context, Element element, boolean preview) {
+        var list = Notices.current();
+        if (list.isEmpty() && !preview) return null;
+        int w = 130;
+        for (Notices.Notice n : list) w = Math.max(w, Fonts.width(n.title()) + 56);
+        int count = Math.max(1, list.size());
+        Bounds b = place(context, element, w, count * 22 - 3);
+        if (list.isEmpty()) {
+            panel(context, b.x, b.y, w, 19);
+            Fonts.draw(context, Fonts.tr("module.notices"), b.x + 8, b.y + 6, DIM);
+            return b;
+        }
+        long now = System.currentTimeMillis();
+        int y = b.y;
+        for (Notices.Notice n : list) {
+            long age = now - n.born();
+            // выезжает справа и уезжает обратно
+            float away = 1f - MathHelper.clamp(Math.min(age, Notices.LIFE - age) / 180f, 0f, 1f);
+            int x = b.x + Math.round(away * away * (w + 6));
+            panel(context, x, y, w, 19);
+            int color = n.on() ? 0xFF4CE07A : 0xFFFF4D5A;
+            Ui.circle(context, x + 10, y + 9, 3, color);
+            Fonts.draw(context, n.title(), x + 18, y + 6, TEXT);
+            String state = Text.translatable(n.on() ? "options.on" : "options.off").getString();
+            Fonts.drawBold(context, state, x + w - 7 - Fonts.boldWidth(state), y + 6, color);
+            context.fill(x + 6, y + 17, x + 6 + Math.round((w - 12) * (1f - age / (float) Notices.LIFE)), y + 18,
+                    Shapes.alpha(color, 0.5f));
+            y += 22;
+        }
+        return b;
     }
 
     /** Для каждого предмета: прошлое значение и скорость, чтобы посчитать секунды. */

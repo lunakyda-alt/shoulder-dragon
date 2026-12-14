@@ -173,5 +173,18 @@
   "screen.shoulderdragon.espmode.helix": "helix",
   "screen.shoulderdragon.espmode.orbit": "orbits",
   "screen.shoulderdragon.espmode.embers": "embers",
-  "screen.shoulderdragon.espmode.pulse": "pulse"
+  "screen.shoulderdragon.espmode.pulse": "pulse",
+  "screen.shoulderdragon.category.favorites": "Favorites",
+  "screen.shoulderdragon.module.inventory": "Inventory",
+  "screen.shoulderdragon.module.keys": "Keybinds",
+  "screen.shoulderdragon.module.stats": "Stats",
+  "screen.shoulderdragon.module.notices": "Notifications",
+  "screen.shoulderdragon.module.hiteffect": "Hit effect",
+  "screen.shoulderdragon.module.modsounds": "Mod sounds",
+  "screen.shoulderdragon.option.volume": "Volume",
+  "screen.shoulderdragon.option.window": "Window",
+  "screen.shoulderdragon.no_favorites": "Click the star on a feature",
+  "screen.shoulderdragon.nothing": "Nothing found",
+  "screen.shoulderdragon.stats.time": "Session",
+  "screen.shoulderdragon.stats.kills": "Kills"
 }

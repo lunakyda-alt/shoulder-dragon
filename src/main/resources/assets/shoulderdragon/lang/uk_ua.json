@@ -173,5 +173,18 @@
   "screen.shoulderdragon.espmode.helix": "спіраль",
   "screen.shoulderdragon.espmode.orbit": "орбіти",
   "screen.shoulderdragon.espmode.embers": "іскри",
-  "screen.shoulderdragon.espmode.pulse": "пульс"
+  "screen.shoulderdragon.espmode.pulse": "пульс",
+  "screen.shoulderdragon.category.favorites": "Обране",
+  "screen.shoulderdragon.module.inventory": "Інвентар",
+  "screen.shoulderdragon.module.keys": "Клавіші",
+  "screen.shoulderdragon.module.stats": "Статистика",
+  "screen.shoulderdragon.module.notices": "Сповіщення",
+  "screen.shoulderdragon.module.hiteffect": "Ефект удару",
+  "screen.shoulderdragon.module.modsounds": "Звуки мода",
+  "screen.shoulderdragon.option.volume": "Гучність",
+  "screen.shoulderdragon.option.window": "Вікно",
+  "screen.shoulderdragon.no_favorites": "Натисни на зірочку біля функції",
+  "screen.shoulderdragon.nothing": "Нічого не знайдено",
+  "screen.shoulderdragon.stats.time": "У грі",
+  "screen.shoulderdragon.stats.kills": "Вбивства"
 }

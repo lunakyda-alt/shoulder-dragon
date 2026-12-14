@@ -107,6 +107,15 @@ public final class Ui {
             11, 11, 13, 13, 13, 3, 11, 5, 5, 11, 3, 13, 6, 5, 10, 5, 10, 5, 11, 6, 11, 6, 11, 10,
             11, 10, 10, 11, 10, 11, 6, 11, 6, 11, 5, 10, 5, 10, 5, 6, 5, 6, 6, 5};
 
+    public static final float[] STAR = {8, 1.5f, 9.8f, 6, 9.8f, 6, 14.5f, 6.3f, 14.5f, 6.3f, 10.9f, 9.4f,
+            10.9f, 9.4f, 12, 14, 12, 14, 8, 11.4f, 8, 11.4f, 4, 14, 4, 14, 5.1f, 9.4f, 5.1f, 9.4f, 1.5f, 6.3f,
+            1.5f, 6.3f, 6.2f, 6, 6.2f, 6, 8, 1.5f};
+    public static final float[] SEARCH = {4, 3, 9, 3, 9, 3, 11, 5, 11, 5, 11, 9, 11, 9, 9, 11, 9, 11, 4, 11,
+            4, 11, 2, 9, 2, 9, 2, 5, 2, 5, 4, 3, 10.5f, 10.5f, 14, 14};
+    public static final float[] DOWN = {3, 6, 8, 11, 8, 11, 13, 6};
+    public static final float[] UP = {3, 10, 8, 5, 8, 5, 13, 10};
+    public static final float[] NEXT = {6, 3, 11, 8, 11, 8, 6, 13};
+
     public static final float[] CROSS = {3, 3, 13, 13, 13, 3, 3, 13};
 
     public static final float[] HEART = {8, 13, 3, 8, 3, 8, 3, 5.5f, 3, 5.5f, 5.5f, 4, 5.5f, 4, 8, 6.5f,

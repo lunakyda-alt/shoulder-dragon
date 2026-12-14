@@ -99,6 +99,15 @@ public class DragonConfig {
     public boolean footprints = true;
     public boolean sparkles = true;
     public boolean ribbon = true;
+
+    public boolean modSounds = true;
+    public int volume = 60;
+    public boolean hitEffect = true;
+    public boolean inventoryHud = false;
+    public boolean keysHud = false;
+    public boolean statsHud = false;
+    public boolean notices = true;
+    public List<String> favorites = new ArrayList<>();
     public boolean fireflies = false;
     public boolean petals = false;
     public TimeMode time = TimeMode.OFF;
@@ -144,6 +153,7 @@ public class DragonConfig {
             if (c.customPhrase == null) c.customPhrase = "";
             if (c.clanTag == null) c.clanTag = "";
             if (c.friends == null) c.friends = new ArrayList<>();
+            if (c.favorites == null) c.favorites = new ArrayList<>();
             if (c.hudPos == null) c.hudPos = new HashMap<>();
             if (c.crosshairStyle == null) c.crosshairStyle = CrosshairStyle.CROSS;
             c.crosshairSize = Math.max(2, Math.min(12, c.crosshairSize));

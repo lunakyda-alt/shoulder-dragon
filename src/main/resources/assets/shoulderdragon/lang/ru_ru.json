@@ -173,5 +173,18 @@
   "screen.shoulderdragon.espmode.helix": "спираль",
   "screen.shoulderdragon.espmode.orbit": "орбиты",
   "screen.shoulderdragon.espmode.embers": "искры",
-  "screen.shoulderdragon.espmode.pulse": "пульс"
+  "screen.shoulderdragon.espmode.pulse": "пульс",
+  "screen.shoulderdragon.category.favorites": "Избранное",
+  "screen.shoulderdragon.module.inventory": "Инвентарь",
+  "screen.shoulderdragon.module.keys": "Клавиши",
+  "screen.shoulderdragon.module.stats": "Статистика",
+  "screen.shoulderdragon.module.notices": "Уведомления",
+  "screen.shoulderdragon.module.hiteffect": "Эффект удара",
+  "screen.shoulderdragon.module.modsounds": "Звуки мода",
+  "screen.shoulderdragon.option.volume": "Громкость",
+  "screen.shoulderdragon.option.window": "Окно",
+  "screen.shoulderdragon.no_favorites": "Нажми на звёздочку у функции",
+  "screen.shoulderdragon.nothing": "Ничего не найдено",
+  "screen.shoulderdragon.stats.time": "В игре",
+  "screen.shoulderdragon.stats.kills": "Убийства"
 }

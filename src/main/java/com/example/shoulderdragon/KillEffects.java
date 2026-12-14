@@ -46,6 +46,11 @@ public final class KillEffects {
     private static final Map<LivingEntity, Integer> HIT = new HashMap<>();
     private static final List<Kill> KILLS = new ArrayList<>();
     private static final Random RANDOM = new Random();
+    private static int kills;
+
+    public static int kills() {
+        return kills;
+    }
 
     public static void hit(LivingEntity target) {
         HIT.put(target, 100);
@@ -99,6 +104,9 @@ public final class KillEffects {
 
     private static void start(MinecraftClient client, LivingEntity target) {
         DragonConfig config = DragonConfig.get();
+        // тестовый игрок в счёт не идёт
+        if (!TestDummy.is(target)) kills++;
+        Sfx.play("kill", 1f);
         if (config.enabled) DragonState.express(client.player, 5);
         if (config.killEffect == DragonConfig.KillEffect.OFF) return;
         Kill kill = new Kill();
