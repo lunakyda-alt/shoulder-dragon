@@ -186,7 +186,7 @@ public class DragonScreen extends Screen {
         Ui.gradient(context, x + 10, y + 10, 26, 26, 8, light(accent), accent);
         Ui.icon(context, Ui.WING, x + 14, y + 14, 18, 1.6f, 0xFFFFFFFF);
         Fonts.drawBold(context, "Dragon", x + 42, y + 14, TEXT);
-        Fonts.drawSmall(context, "4.4 RELEASE", x + 42, y + 26, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
+        Fonts.drawSmall(context, "4.5 RELEASE", x + 42, y + 26, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
 
         int step = h < 300 ? 17 : 21;
         int row = y + 42;

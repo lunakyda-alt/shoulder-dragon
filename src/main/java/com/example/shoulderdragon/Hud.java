@@ -200,19 +200,44 @@ public final class Hud {
         return entry == null ? 0 : entry.getLatency();
     }
 
+    private static float speed;
+
+    private static final int LABEL = 0xFF8B8E97;
+
+    /** Тёмная строка из частей: название, FPS, пинг, TPS и скорость, между ними тонкие черты. */
     private static Bounds watermark(DrawContext context, Element element) {
         MinecraftClient client = MinecraftClient.getInstance();
-        String title = "Dragon Visuals";
-        String rest = client.getCurrentFps() + " fps   " + ping(client) + " ms";
-        int w = 26 + Fonts.boldWidth(title) + 14 + Fonts.width(rest) + 8;
+        double dx = client.player.getX() - client.player.lastX;
+        double dz = client.player.getZ() - client.player.lastZ;
+        speed += ((float) (Math.sqrt(dx * dx + dz * dz) * 20) - speed) * 0.1f;
+
+        float[][] icons = {Ui.WING, Ui.BOLT, Ui.GLOBE, Ui.SERVER, Ui.RUN};
+        String[][] parts = {
+                {"Dragon", ""},
+                {String.valueOf(client.getCurrentFps()), "Fps"},
+                {String.valueOf(ping(client)), "MS"},
+                {String.format(Locale.ROOT, "%.1f", Tps.get()), "TPS"},
+                {String.format(Locale.ROOT, "%.1f", speed), "BPS"}};
+        int[] widths = new int[parts.length];
+        int w = 0;
+        for (int i = 0; i < parts.length; i++) {
+            widths[i] = 25 + Fonts.boldWidth(parts[i][0])
+                    + (parts[i][1].isEmpty() ? 0 : Fonts.width(parts[i][1]) + 3);
+            w += widths[i];
+        }
         Bounds b = place(context, element, w, 18);
-        panel(context, b.x, b.y, w, 18);
+        Ui.round(context, b.x, b.y, w, 18, 5, fade(0xF0141519));
+        int x = b.x;
         int accent = DragonConfig.get().accentColor();
-        Ui.icon(context, Ui.WING, b.x + 7, b.y + 3, 12, 1.5f, accent);
-        Fonts.drawBold(context, title, b.x + 22, b.y + 5, accent);
-        int split = b.x + 22 + Fonts.boldWidth(title) + 7;
-        context.fill(split, b.y + 4, split + 1, b.y + 14, 0x40FFFFFF);
-        Fonts.draw(context, rest, split + 8, b.y + 5, TEXT);
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) context.fill(x, b.y + 4, x + 1, b.y + 14, 0x30FFFFFF);
+            Ui.icon(context, icons[i], x + 7, b.y + 4, 10, 1.2f, i == 0 ? accent : LABEL);
+            Fonts.drawBold(context, parts[i][0], x + 20, b.y + 5, 0xFFF4F4F6);
+            if (!parts[i][1].isEmpty()) {
+                Fonts.draw(context, parts[i][1], x + 23 + Fonts.boldWidth(parts[i][0]), b.y + 5, LABEL);
+            }
+            x += widths[i];
+        }
         return b;
     }
 
@@ -249,20 +274,12 @@ public final class Hud {
 
     private static Bounds info(DrawContext context, Element element) {
         MinecraftClient client = MinecraftClient.getInstance();
-        double dx = client.player.getX() - client.player.lastX;
-        double dz = client.player.getZ() - client.player.lastZ;
-        String[][] rows = {
-                {"XYZ", client.player.getBlockX() + "  " + client.player.getBlockY() + "  " + client.player.getBlockZ()},
-                {"BPS", String.format(Locale.ROOT, "%.2f", Math.sqrt(dx * dx + dz * dz) * 20)}
-        };
-        int w = 0;
-        for (String[] row : rows) w = Math.max(w, Fonts.boldWidth(row[0]) + Fonts.width(row[1]) + 22);
-        Bounds b = place(context, element, w, 30);
-        panel(context, b.x, b.y, w, 30);
-        for (int i = 0; i < rows.length; i++) {
-            Fonts.drawBold(context, rows[i][0], b.x + 8, b.y + 5 + i * 12, DragonConfig.get().accentColor());
-            Fonts.draw(context, rows[i][1], b.x + 14 + Fonts.boldWidth(rows[i][0]), b.y + 5 + i * 12, TEXT);
-        }
+        String at = client.player.getBlockX() + "  " + client.player.getBlockY() + "  " + client.player.getBlockZ();
+        int w = Fonts.boldWidth("XYZ") + Fonts.width(at) + 22;
+        Bounds b = place(context, element, w, 18);
+        panel(context, b.x, b.y, w, 18);
+        Fonts.drawBold(context, "XYZ", b.x + 8, b.y + 5, DragonConfig.get().accentColor());
+        Fonts.draw(context, at, b.x + 14 + Fonts.boldWidth("XYZ"), b.y + 5, TEXT);
         return b;
     }
 

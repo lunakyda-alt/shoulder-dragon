@@ -127,7 +127,11 @@ public final class Modules {
                 slider("crosshairsize", 2, 12, () -> c.crosshairSize, v -> c.crosshairSize = v));
 
         add(m, "targetesp", COMBAT, () -> c.targetEsp, v -> c.targetEsp = v,
-                choice("espmode", "espmode", () -> c.marker, v -> c.marker = v));
+                choice("espmode", "espmode", () -> c.marker, v -> c.marker = v),
+                choice("markerstyle", "markerstyle", () -> c.markerStyle, v -> c.markerStyle = v),
+                choice("espshape", "espshape", () -> c.espShape, v -> c.espShape = v),
+                slider("espsize", 50, 200, () -> c.espSize, v -> c.espSize = v),
+                slider("espspeed", 20, 300, () -> c.espSpeed, v -> c.espSpeed = v));
         add(m, "hiteffect", COMBAT, () -> c.hitEffect, v -> c.hitEffect = v);
         add(m, "hitbubble", COMBAT, () -> c.hitBubble, v -> c.hitBubble = v);
         add(m, "nofriend", COMBAT, () -> c.noFriendDamage, v -> c.noFriendDamage = v,

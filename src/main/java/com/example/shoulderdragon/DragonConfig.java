@@ -65,7 +65,11 @@ public class DragonConfig {
     public boolean fullBright = false;
     public boolean infoHud = false;
     public boolean targetEsp = true;
-    public EspMode marker = EspMode.RING;
+    public EspMode marker = EspMode.MARKER;
+    public MarkerStyle markerStyle = MarkerStyle.CORNERS;
+    public EspShape espShape = EspShape.STAR;
+    public int espSize = 100;
+    public int espSpeed = 100;
     public boolean watermark = true;
     public boolean arrayList = true;
     public boolean keystrokes = false;
@@ -74,7 +78,9 @@ public class DragonConfig {
     public boolean targetHud = true;
     public Map<String, float[]> hudPos = new HashMap<>();
 
-    public enum EspMode { RING, HELIX, ORBIT, EMBERS, PULSE, SQUARE, SOULS }
+    public enum EspMode { MARKER, RING, GHOSTS, STARS, BLOOM }
+    public enum MarkerStyle { CORNERS, ARCS, ARROWS, SQUARES }
+    public enum EspShape { STAR, HEART, SNOWFLAKE, CROSS, BOLT }
     public enum Emote { RANDOM, HAPPY, ANGRY, LOVE, SAD, LAUGH }
     public enum KillEffect { OFF, DRAGON, PARTICLES }
     public enum TimeMode { OFF, DAY, SUNSET, NIGHT }
@@ -185,7 +191,9 @@ public class DragonConfig {
             if (c.hat == null) c.hat = Hat.NONE;
             if (c.neck == null) c.neck = Neck.NONE;
             if (c.name == null) c.name = "";
-            if (c.marker == null) c.marker = EspMode.RING;
+            if (c.marker == null) c.marker = EspMode.MARKER;
+            if (c.markerStyle == null) c.markerStyle = MarkerStyle.CORNERS;
+            if (c.espShape == null) c.espShape = EspShape.STAR;
             if (c.emote == null) c.emote = Emote.RANDOM;
             if (c.killEffect == null) c.killEffect = KillEffect.DRAGON;
             if (c.time == null) c.time = TimeMode.OFF;
