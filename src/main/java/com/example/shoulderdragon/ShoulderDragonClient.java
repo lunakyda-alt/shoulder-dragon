@@ -36,8 +36,6 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 category));
         happyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.shoulderdragon.happy", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
-        KeyBinding friendKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.shoulderdragon.friend", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenu.wasPressed()) {
@@ -51,7 +49,6 @@ public class ShoulderDragonClient implements ClientModInitializer {
             DragonState.tick(client);
             WorldVisuals.tick(client);
             Targets.tick(client);
-            while (friendKey.wasPressed()) Friends.toggle(client);
             KillEffects.tick(client);
             Winter.tick(client);
             SnowBlocks.tick(client);
@@ -83,8 +80,6 @@ public class ShoulderDragonClient implements ClientModInitializer {
         // пузырь в месте удара: только картинка, сам удар не меняется
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player) {
-                // по своим удар не отправляется
-                if (Friends.blocksAttack(entity)) return ActionResult.FAIL;
                 WorldVisuals.hit(entity);
                 Targets.set(entity, 60, true);
                 if (entity instanceof LivingEntity struck) {

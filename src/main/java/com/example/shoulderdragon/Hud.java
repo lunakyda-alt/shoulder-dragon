@@ -244,9 +244,9 @@ public final class Hud {
     private static Bounds arrayList(DrawContext context, Element element, boolean preview) {
         DragonConfig c = DragonConfig.get();
         boolean[] on = {c.enabled, c.chinaHat, c.targetEsp, c.blockOverlay, c.hitBubble, c.jumpCircles,
-                c.fullBright, c.crosshair, c.ambience, c.nametags, c.noFriendDamage, c.hitEffect};
+                c.fullBright, c.crosshair, c.ambience, c.nametags, c.hitEffect};
         String[] keys = {"dragon", "chinahat", "targetesp", "blockoverlay", "hitbubble", "jumpcircles",
-                "fullbright", "crosshair", "ambience", "nametags", "nofriend", "hiteffect"};
+                "fullbright", "crosshair", "ambience", "nametags", "hiteffect"};
         List<String> names = new ArrayList<>();
         for (int i = 0; i < on.length; i++) {
             if (on[i]) names.add(Fonts.tr("module." + keys[i]));
@@ -520,7 +520,7 @@ public final class Hud {
     }
 
     private static Bounds keys(DrawContext context, Element element) {
-        String[] names = {"key.shoulderdragon.menu", "key.shoulderdragon.happy", "key.shoulderdragon.friend"};
+        String[] names = {"key.shoulderdragon.menu", "key.shoulderdragon.happy"};
         List<String[]> rows = new ArrayList<>();
         int w = 100;
         for (var binding : MinecraftClient.getInstance().options.allKeys) {

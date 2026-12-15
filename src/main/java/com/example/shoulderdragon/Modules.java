@@ -134,10 +134,6 @@ public final class Modules {
                 slider("espspeed", 20, 300, () -> c.espSpeed, v -> c.espSpeed = v));
         add(m, "hiteffect", COMBAT, () -> c.hitEffect, v -> c.hitEffect = v);
         add(m, "hitbubble", COMBAT, () -> c.hitBubble, v -> c.hitBubble = v);
-        add(m, "nofriend", COMBAT, () -> c.noFriendDamage, v -> c.noFriendDamage = v,
-                flag("team", () -> c.protectTeam, v -> c.protectTeam = v),
-                button("friends", () -> String.valueOf(c.friends.size()), () -> { }),
-                button("clearfriends", () -> "x", c.friends::clear));
 
         add(m, "testplayer", OTHER, TestDummy::enabled, v -> TestDummy.toggle());
         m.add(new Module("edithud", OTHER, null,

@@ -70,7 +70,6 @@ public class DragonScreen extends Screen {
         DragonConfig c = DragonConfig.get();
         fields.put("dragon", new TextInput(Fonts.tr("name"), c.name, text -> c.name = text));
         fields.put("emotes", new TextInput(Fonts.tr("phrase_hint"), c.customPhrase, text -> c.customPhrase = text));
-        fields.put("nofriend", new TextInput(Fonts.tr("clan_hint"), c.clanTag, text -> c.clanTag = text));
     }
 
     // ---------- размеры ----------
@@ -110,9 +109,7 @@ public class DragonScreen extends Screen {
 
     /** Мягкое свечение вокруг выбранного. */
     private static void glow(DrawContext context, int x, int y, int w, int h, int radius, int accent) {
-        for (int i = 3; i >= 1; i--) {
-            Ui.round(context, x - i, y - i, w + i * 2, h + i * 2, radius + i, Shapes.alpha(accent, 0.07f));
-        }
+        // свечение убрано: оно мешало читать названия
     }
 
     private void hit(int x, int y, int w, int h, Action action) {
@@ -256,7 +253,7 @@ public class DragonScreen extends Screen {
         if (lit > 0.01f) {
             if (lit > 0.5f) glow(context, x, y, w, CARD_H, 7, accent);
             Ui.gradient(context, x, y, w, CARD_H, 7,
-                    DragonMesh.mix(CARD, light(accent), lit), DragonMesh.mix(CARD, accent, lit));
+                    DragonMesh.mix(CARD, accent, 0.42f * lit), DragonMesh.mix(CARD, accent, 0.28f * lit));
         } else {
             box(context, x, y, w, CARD_H, 7, hover ? 0xFF161B29 : CARD,
                     !closed && m.key().equals(opened) ? accent : BORDER);
@@ -408,10 +405,6 @@ public class DragonScreen extends Screen {
             field.draw(context, x + 14, row + 8, w - 28);
             hitIn(topY, bottom, x + 8, row + 3, w - 16, 18, (mx, b) -> field.focused = true);
             row += 24;
-        }
-        if (m.key().equals("nofriend")) {
-            Fonts.drawSmall(context, Fonts.tr("friend_hint"), x + 9, row + 4, MUTED);
-            row += 14;
         }
         context.disableScissor();
         panelHeight = row - start;
