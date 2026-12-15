@@ -25,7 +25,7 @@ public final class Snowmen {
     private static final int CELL = 22;
     private static final int RANGE = 3;
 
-    private record Spot(double x, double y, double z) {}
+    private record Spot(double x, double y, double z, float yaw) {}
 
     /** Вершина готовой модели: место, нормаль, цвет. */
     private record Point(float x, float y, float z, float nx, float ny, float nz, int color) {}
@@ -57,7 +57,9 @@ public final class Snowmen {
                         || !client.world.getBlockState(ground.up()).getFluidState().isEmpty()) {
                     continue;
                 }
-                SPOTS.add(new Spot(x + 0.5, y + (config.snowCover ? 0.1 : 0.0), z + 0.5));
+                // куда смотрит, зависит только от места: у каждого своё направление, на тебя не поворачивается
+                SPOTS.add(new Spot(x + 0.5, y + (config.snowCover ? 0.1 : 0.0), z + 0.5,
+                        hash(seed, 4) * MathHelper.TAU));
             }
         }
     }
@@ -70,12 +72,10 @@ public final class Snowmen {
         MatrixStack matrices = context.matrices();
         VertexConsumer buffer = context.consumers().getBuffer(RenderLayers.entitySolid(WHITE));
         for (Spot s : SPOTS) {
-            double dx = camera.x - s.x(), dz = camera.z - s.z();
             int light = WorldRenderer.getLightmapCoordinates(client.world, BlockPos.ofFloored(s.x(), s.y() + 1, s.z()));
             matrices.push();
             matrices.translate(s.x() - camera.x, s.y() - camera.y, s.z() - camera.z);
-            // смотрит на тебя
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotation((float) Math.atan2(dx, dz)));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(s.yaw()));
             MatrixStack.Entry entry = matrices.peek();
             for (Point p : MODEL) {
                 buffer.vertex(entry, p.x, p.y, p.z).color(p.color).texture(0.5f, 0.5f)

@@ -79,6 +79,9 @@ public final class Winter {
             for (int i = 0; i < 5 * thick; i++) spawn(client, Kind.SNOW, 9, 0, 8, 200);
             for (int i = 0; i < 4 * thick; i++) spawn(client, Kind.FLURRY, 24, 0, 13, 220);
             spawn(client, Kind.CRYSTAL, 8, 0, 6, 200);
+            // далёкая метель на краю видимости и позёмка у самой земли
+            for (int i = 0; i < 3 * thick; i++) spawn(client, Kind.FLURRY, 40, 2, 18, 240);
+            for (int i = 0; i < 2 * thick; i++) spawn(client, Kind.SNOW, 14, 0, 1.2, 120);
         }
         // пар изо рта на морозе, виден от третьего лица
         if (config.breathSteam && ticks % 70 < 8 && !client.options.getPerspective().isFirstPerson()) {
