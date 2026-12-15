@@ -93,6 +93,7 @@ public final class Modules {
                 flag("breath", () -> c.breath, v -> c.breath = v));
         add(m, "chinahat", COSMETIC, () -> c.chinaHat, v -> c.chinaHat = v);
         add(m, "emotes", COSMETIC, () -> c.phrases, v -> c.phrases = v,
+                flag("voice", () -> c.voice, v -> c.voice = v),
                 choice("emote", "emote", () -> c.emote, v -> c.emote = v));
         add(m, "killeffect", COSMETIC, () -> c.killEffect != DragonConfig.KillEffect.OFF,
                 v -> c.killEffect = v ? DragonConfig.KillEffect.DRAGON : DragonConfig.KillEffect.OFF,

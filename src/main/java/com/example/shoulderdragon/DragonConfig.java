@@ -82,11 +82,12 @@ public class DragonConfig {
     public enum MarkerStyle { CORNERS, ARCS, ARROWS, SQUARES }
     public enum EspShape { STAR, HEART, SNOWFLAKE, CROSS, BOLT }
     public enum Emote { RANDOM, HAPPY, ANGRY, LOVE, SAD, LAUGH }
-    public enum KillEffect { OFF, DRAGON, PARTICLES }
+    public enum KillEffect { OFF, DRAGON, PARTICLES, DRONE, BLACKHOLE }
     public enum TimeMode { OFF, DAY, SUNSET, NIGHT }
 
     public Emote emote = Emote.RANDOM;
     public boolean phrases = true;
+    public boolean voice = true;
     public String customPhrase = "";
     public KillEffect killEffect = KillEffect.DRAGON;
     public boolean cooldowns = true;

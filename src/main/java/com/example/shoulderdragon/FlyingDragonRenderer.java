@@ -28,8 +28,14 @@ public class FlyingDragonRenderer {
         // при открытом меню от третьего лица летающих уже рисует DragonFeatureRenderer
         boolean drawFlying = flight > 0f && !(client.currentScreen instanceof DragonScreen && !firstPerson);
         String phrase = DragonState.phrase();
-        boolean drawName = (!config.name.isBlank() || phrase != null) && (flight > 0f || !firstPerson);
+        boolean drawName = !config.name.isBlank() && (flight > 0f || !firstPerson);
         CameraHolder.position = context.worldState().cameraRenderState.pos;
+        if (phrase != null && !firstPerson) {
+            Vec3d at = player.getLerpedPos(tickDelta);
+            int light = WorldRenderer.getLightmapCoordinates(client.world, BlockPos.ofFloored(at.x, at.y + 1, at.z));
+            label(client, context.matrices(), context.consumers(), phrase, at.x - camera0(context).x,
+                    at.y + player.getHeight() + 0.55 - camera0(context).y, at.z - camera0(context).z, 0xC0231619, light);
+        }
         if (!drawFlying && !drawName) return;
 
         Vec3d camera = context.worldState().cameraRenderState.pos;
@@ -66,12 +72,12 @@ public class FlyingDragonRenderer {
                     label(client, matrices, consumers, config.name, pos.x - camera.x, top, pos.z - camera.z,
                             0x50000000, light);
                 }
-                if (phrase != null && index == 0) {
-                    label(client, matrices, consumers, phrase, pos.x - camera.x, top + 0.22, pos.z - camera.z,
-                            0xC0231619, light);
-                }
             }
         }
+    }
+
+    private static Vec3d camera0(WorldRenderContext context) {
+        return context.worldState().cameraRenderState.pos;
     }
 
     private static void label(MinecraftClient client, MatrixStack matrices, VertexConsumerProvider consumers,

@@ -37,6 +37,8 @@ public final class KillEffects {
         List<Cloud.Dot> body;
         float yaw;
         boolean dragon;
+        DragonConfig.KillEffect mode;
+        int seed;
         int age;
     }
 
@@ -93,8 +95,16 @@ public final class KillEffects {
                             (RANDOM.nextDouble() - 0.5) * 0.4);
                 }
             }
-            if (kill.age > (kill.dragon ? CLOUD_END : PARTICLES_END)) kills.remove();
+            if (kill.age > end(kill)) kills.remove();
         }
+    }
+
+    private static int end(Kill kill) {
+        return switch (kill.mode) {
+            case DRONE -> KillShows.DRONE_END;
+            case BLACKHOLE -> KillShows.HOLE_END;
+            default -> kill.dragon ? CLOUD_END : PARTICLES_END;
+        };
     }
 
     private static void start(MinecraftClient client, LivingEntity target) {
@@ -108,7 +118,12 @@ public final class KillEffects {
         kill.width = target.getWidth();
         kill.height = target.getHeight();
         kill.dragon = config.killEffect == DragonConfig.KillEffect.DRAGON && config.enabled && !dragonBusy();
-        kill.from = DragonPositions.current(client.player, 0, 1f);
+        kill.mode = config.killEffect;
+        kill.seed = RANDOM.nextInt();
+        // дрон вылетает прямо от тебя, чуть впереди камеры
+        kill.from = config.killEffect == DragonConfig.KillEffect.DRONE
+                ? client.player.getEyePos().add(client.player.getRotationVector().multiply(0.8)).add(0, -0.25, 0)
+                : DragonPositions.current(client.player, 0, 1f);
         kill.body = Cloud.make(shape(target), RANDOM.nextLong());
         kill.yaw = -target.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
         if (KILLS.size() >= 3) KILLS.remove(0);
@@ -134,6 +149,16 @@ public final class KillEffects {
 
         for (Kill kill : KILLS) {
             float age = kill.age + tickDelta;
+            if (kill.mode == DragonConfig.KillEffect.DRONE || kill.mode == DragonConfig.KillEffect.BLACKHOLE) {
+                KillShows.Target target = new KillShows.Target(kill.pos, kill.width, kill.height, kill.body, kill.yaw,
+                        kill.from, kill.seed);
+                if (kill.mode == DragonConfig.KillEffect.DRONE) {
+                    KillShows.drone(context, matrices, camera, target, age, accent);
+                } else {
+                    KillShows.hole(context, matrices, camera, target, age, accent);
+                }
+                continue;
+            }
             particles(context, matrices, camera, kill, age, accent);
             if (kill.dragon && age <= DRAGON_END) dragon(context, matrices, camera, kill, age, tickDelta);
         }

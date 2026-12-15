@@ -16,6 +16,7 @@ jobs:
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/PlayerLabelMixin.class | grep -E "method=|method_|class_" | tee /tmp/mixin.txt
           grep -q 'method_[0-9]*(Lnet/minecraft/class_' /tmp/mixin.txt
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/TpsMixin.class | grep -E "method_11079" 
+          javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/EmoteMixin.class | grep -E "method_2819"
       - uses: actions/upload-artifact@v4
         with:
           name: shoulder-dragon-mod-1.21.11

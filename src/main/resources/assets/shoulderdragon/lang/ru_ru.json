@@ -1,6 +1,6 @@
 {
   "key.shoulderdragon.menu": "Меню дракончика",
-  "key.shoulderdragon.happy": "Дракончик радуется",
+  "key.shoulderdragon.happy": "Колесо эмоций (зажми)",
   "key.category.shoulderdragon.main": "Dragon Visuals",
   "screen.shoulderdragon.title": "Визуальный мод",
   "screen.shoulderdragon.tab.look": "Вид",
@@ -182,7 +182,7 @@
   "screen.shoulderdragon.stats.kills": "Убийства",
   "screen.shoulderdragon.desc.dragon": "Дракончик на плече или рядом",
   "screen.shoulderdragon.desc.chinahat": "Шляпа-конус на голове",
-  "screen.shoulderdragon.desc.emotes": "Эмоции и фразы дракончика",
+  "screen.shoulderdragon.desc.emotes": "Зажми K: колесо эмоций, фразы с голосом",
   "screen.shoulderdragon.desc.killeffect": "Красивая анимация после убийства",
   "screen.shoulderdragon.desc.ambience": "Зима, частицы и атмосфера",
   "screen.shoulderdragon.desc.blockoverlay": "Подсветка блока под прицелом",
@@ -279,5 +279,12 @@
   "screen.shoulderdragon.espshape.heart": "сердца",
   "screen.shoulderdragon.espshape.snowflake": "снежинки",
   "screen.shoulderdragon.espshape.cross": "крестики",
-  "screen.shoulderdragon.espshape.bolt": "молнии"
+  "screen.shoulderdragon.espshape.bolt": "молнии",
+  "screen.shoulderdragon.killmode.drone": "FPV-дрон",
+  "screen.shoulderdragon.killmode.blackhole": "чёрная дыра",
+  "screen.shoulderdragon.option.voice": "Озвучка фраз",
+  "screen.shoulderdragon.emote.switchway": "Switchway",
+  "screen.shoulderdragon.phrase.switchway.0": "Давай потанцуем!",
+  "screen.shoulderdragon.phrase.switchway.1": "Ну что, погнали!",
+  "screen.shoulderdragon.phrase.switchway.2": "Это мой танец!"
 }

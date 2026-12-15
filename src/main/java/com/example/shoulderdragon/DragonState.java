@@ -51,6 +51,14 @@ public final class DragonState {
         return phraseTicks > 0 && DragonConfig.get().phrases ? phrase : null;
     }
 
+    /** Фраза от твоего лица: над головой и по желанию голосом. */
+    public static void speak(String text, boolean voiced) {
+        if (!DragonConfig.get().phrases) return;
+        phrase = text;
+        phraseTicks = 80;
+        if (voiced && DragonConfig.get().voice) Emotes.voice(text);
+    }
+
     private static void say(int about) {
         DragonConfig config = DragonConfig.get();
         if (!config.phrases) return;

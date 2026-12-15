@@ -279,5 +279,12 @@
   "screen.shoulderdragon.espshape.heart": "hearts",
   "screen.shoulderdragon.espshape.snowflake": "snowflakes",
   "screen.shoulderdragon.espshape.cross": "crosses",
-  "screen.shoulderdragon.espshape.bolt": "bolts"
+  "screen.shoulderdragon.espshape.bolt": "bolts",
+  "screen.shoulderdragon.killmode.drone": "FPV drone",
+  "screen.shoulderdragon.killmode.blackhole": "black hole",
+  "screen.shoulderdragon.option.voice": "Voice phrases",
+  "screen.shoulderdragon.emote.switchway": "Switchway",
+  "screen.shoulderdragon.phrase.switchway.0": "Let's dance!",
+  "screen.shoulderdragon.phrase.switchway.1": "Here we go!",
+  "screen.shoulderdragon.phrase.switchway.2": "This is my dance!"
 }

@@ -44,8 +44,12 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 }
             }
             while (happyKey.wasPressed()) {
-                if (client.player != null) DragonState.emote(client.player);
+                if (client.player != null && client.currentScreen == null) {
+                    if (Emotes.playing()) Emotes.stop();
+                    else client.setScreen(new EmoteWheel(happyKey));
+                }
             }
+            Emotes.tick(client);
             DragonState.tick(client);
             WorldVisuals.tick(client);
             Targets.tick(client);

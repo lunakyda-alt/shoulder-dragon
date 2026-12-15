@@ -279,5 +279,12 @@
   "screen.shoulderdragon.espshape.heart": "серця",
   "screen.shoulderdragon.espshape.snowflake": "сніжинки",
   "screen.shoulderdragon.espshape.cross": "хрестики",
-  "screen.shoulderdragon.espshape.bolt": "блискавки"
+  "screen.shoulderdragon.espshape.bolt": "блискавки",
+  "screen.shoulderdragon.killmode.drone": "FPV-дрон",
+  "screen.shoulderdragon.killmode.blackhole": "чорна діра",
+  "screen.shoulderdragon.option.voice": "Озвучка фраз",
+  "screen.shoulderdragon.emote.switchway": "Switchway",
+  "screen.shoulderdragon.phrase.switchway.0": "Давай потанцюємо!",
+  "screen.shoulderdragon.phrase.switchway.1": "Ну що, погнали!",
+  "screen.shoulderdragon.phrase.switchway.2": "Це мій танець!"
 }
