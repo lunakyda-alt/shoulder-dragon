@@ -88,6 +88,9 @@ public class DragonConfig {
     public Emote emote = Emote.RANDOM;
     public boolean phrases = true;
     public boolean voice = true;
+    public boolean autoSprint = false;
+    public boolean noRender = false;
+    public boolean nrFire = true, nrWater = true, nrWall = true, nrHurt = true, nrExplosion = true, nrSmoke = true;
     public String customPhrase = "";
     public KillEffect killEffect = KillEffect.DRAGON;
     public boolean cooldowns = true;

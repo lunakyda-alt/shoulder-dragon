@@ -99,6 +99,15 @@ public final class Modules {
                 v -> c.killEffect = v ? DragonConfig.KillEffect.DRAGON : DragonConfig.KillEffect.OFF,
                 choice("killmode", "killmode", () -> c.killEffect, v -> c.killEffect = v));
 
+        add(m, "norender", SCREEN, () -> c.noRender, v -> c.noRender = v,
+                flag("nrfire", () -> c.nrFire, v -> c.nrFire = v),
+                flag("nrwater", () -> c.nrWater, v -> c.nrWater = v),
+                flag("nrwall", () -> c.nrWall, v -> c.nrWall = v),
+                flag("nrhurt", () -> c.nrHurt, v -> c.nrHurt = v),
+                flag("nrexplosion", () -> c.nrExplosion, v -> c.nrExplosion = v),
+                flag("nrsmoke", () -> c.nrSmoke, v -> c.nrSmoke = v));
+        add(m, "autosprint", OTHER, () -> c.autoSprint, v -> c.autoSprint = v);
+
         add(m, "ambience", WORLD, () -> c.ambience, v -> c.ambience = v,
                 button("window", () -> tr("open_window"),
                         () -> MinecraftClient.getInstance().setScreen(new AmbienceScreen())));

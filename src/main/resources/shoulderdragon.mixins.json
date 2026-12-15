@@ -2,6 +2,6 @@
   "required": false,
   "package": "com.example.shoulderdragon.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["PlayerLabelMixin", "TpsMixin", "EmoteMixin"],
+  "client": ["PlayerLabelMixin", "TpsMixin", "EmoteMixin", "NoRenderMixin", "HurtMixin", "ParticleMixin"],
   "injectors": { "defaultRequire": 0 }
 }

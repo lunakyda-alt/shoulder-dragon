@@ -50,6 +50,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
                 }
             }
             Emotes.tick(client);
+            AutoSprint.tick(client);
             DragonState.tick(client);
             WorldVisuals.tick(client);
             Targets.tick(client);

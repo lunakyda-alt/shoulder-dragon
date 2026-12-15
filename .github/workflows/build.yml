@@ -15,6 +15,10 @@ jobs:
           unzip -q -o "$(ls build/libs/*.jar | grep -v sources | head -1)" 'com/example/shoulderdragon/mixin/*' -d /tmp/mixin
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/PlayerLabelMixin.class | grep -E "method=|method_|class_" | tee /tmp/mixin.txt
           grep -q 'method_[0-9]*(Lnet/minecraft/class_' /tmp/mixin.txt
+          for c in NoRenderMixin HurtMixin ParticleMixin; do
+            javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/$c.class | grep -E "Utf8 +method_[0-9]+\(" | head -3
+            javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/$c.class | grep -qE "Utf8 +method_[0-9]+\(L"
+          done
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/TpsMixin.class | grep -E "method_11079" 
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/EmoteMixin.class | grep -E "Utf8.*(setAngles|method_)" || true
       - uses: actions/upload-artifact@v4

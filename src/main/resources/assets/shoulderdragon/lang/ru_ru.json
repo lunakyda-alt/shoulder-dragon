@@ -298,5 +298,15 @@
   "screen.shoulderdragon.hints": "ЛКМ вкл/выкл   ПКМ настройки   Esc закрыть",
   "screen.shoulderdragon.saved": "сохраняется само",
   "screen.shoulderdragon.state.on": "включено",
-  "screen.shoulderdragon.state.off": "выключено"
+  "screen.shoulderdragon.state.off": "выключено",
+  "screen.shoulderdragon.module.norender": "NoRender",
+  "screen.shoulderdragon.desc.norender": "Убирает лишнее: огонь на экране, воду, тряску, дым",
+  "screen.shoulderdragon.module.autosprint": "AutoSprint",
+  "screen.shoulderdragon.desc.autosprint": "Бег включается сам, пока идёшь вперёд",
+  "screen.shoulderdragon.option.nrfire": "Огонь на экране",
+  "screen.shoulderdragon.option.nrwater": "Вода на экране",
+  "screen.shoulderdragon.option.nrwall": "Картинка «в стене»",
+  "screen.shoulderdragon.option.nrhurt": "Тряска при ударе",
+  "screen.shoulderdragon.option.nrexplosion": "Взрывы (частицы)",
+  "screen.shoulderdragon.option.nrsmoke": "Дым"
 }

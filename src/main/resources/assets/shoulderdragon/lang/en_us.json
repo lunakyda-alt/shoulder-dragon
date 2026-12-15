@@ -298,5 +298,15 @@
   "screen.shoulderdragon.hints": "LMB toggle   RMB settings   Esc close",
   "screen.shoulderdragon.saved": "auto-saved",
   "screen.shoulderdragon.state.on": "enabled",
-  "screen.shoulderdragon.state.off": "disabled"
+  "screen.shoulderdragon.state.off": "disabled",
+  "screen.shoulderdragon.module.norender": "NoRender",
+  "screen.shoulderdragon.desc.norender": "Hides clutter: screen fire, water, hurt shake, smoke",
+  "screen.shoulderdragon.module.autosprint": "AutoSprint",
+  "screen.shoulderdragon.desc.autosprint": "Sprints on its own while you walk forward",
+  "screen.shoulderdragon.option.nrfire": "Fire overlay",
+  "screen.shoulderdragon.option.nrwater": "Water overlay",
+  "screen.shoulderdragon.option.nrwall": "In-wall overlay",
+  "screen.shoulderdragon.option.nrhurt": "Hurt shake",
+  "screen.shoulderdragon.option.nrexplosion": "Explosions",
+  "screen.shoulderdragon.option.nrsmoke": "Smoke"
 }
