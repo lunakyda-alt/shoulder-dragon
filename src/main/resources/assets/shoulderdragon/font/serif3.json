@@ -1,0 +1,1 @@
+{"providers": [{"type": "ttf", "file": "shoulderdragon:serif.ttf", "size": 16, "oversample": 3, "shift": [0, 0.5]}, {"type": "reference", "id": "minecraft:default"}]}

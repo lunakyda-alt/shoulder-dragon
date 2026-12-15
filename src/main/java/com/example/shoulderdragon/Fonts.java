@@ -13,6 +13,9 @@ public final class Fonts {
     private static final Style[] REGULAR = styles("ui");
     private static final Style[] BOLD = styles("bold");
     private static final Style[] SMALL = styles("small");
+    private static final Style[] MONO = styles("mono");
+    private static final Style[] MONO_SMALL = styles("monos");
+    private static final Style[] SERIF = styles("serif");
 
     private static Style[] styles(String name) {
         Style[] styles = new Style[6];
@@ -27,6 +30,42 @@ public final class Fonts {
     private static Style pick(Style[] styles) {
         int scale = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
         return styles[Math.max(1, Math.min(styles.length, scale)) - 1];
+    }
+
+    public static void drawMono(DrawContext context, String text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, Text.literal(text).setStyle(pick(MONO)), x, y,
+                color, false);
+    }
+
+    public static void drawMonoSmall(DrawContext context, String text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, Text.literal(text).setStyle(pick(MONO_SMALL)),
+                x, y, color, false);
+    }
+
+    public static void drawSerif(DrawContext context, String text, int x, int y, int color) {
+        context.drawText(MinecraftClient.getInstance().textRenderer, Text.literal(text).setStyle(pick(SERIF)), x, y,
+                color, false);
+    }
+
+    public static int monoWidth(String text) {
+        return width(Text.literal(text).setStyle(pick(MONO)));
+    }
+
+    public static int monoSmallWidth(String text) {
+        return width(Text.literal(text).setStyle(pick(MONO_SMALL)));
+    }
+
+    public static int serifWidth(String text) {
+        return width(Text.literal(text).setStyle(pick(SERIF)));
+    }
+
+    /** Обрезка для моноширинных шрифтов: small == true для мелкого. */
+    public static String fitMono(String text, int width, boolean small) {
+        String cut = text;
+        while (cut.length() > 3 && (small ? monoSmallWidth(cut) : monoWidth(cut)) > width) {
+            cut = cut.substring(0, cut.length() - (cut.endsWith("..") ? 3 : 1)) + "..";
+        }
+        return cut;
     }
 
     public static MutableText small(String text) {

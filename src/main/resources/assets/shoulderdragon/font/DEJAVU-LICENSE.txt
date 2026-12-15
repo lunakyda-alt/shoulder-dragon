@@ -1,0 +1,2 @@
+mono.ttf (DejaVu Sans Mono) and serif.ttf (DejaVu Serif Bold) are DejaVu fonts, free to use and redistribute
+under the Bitstream Vera / DejaVu license: https://dejavu-fonts.github.io/License.html

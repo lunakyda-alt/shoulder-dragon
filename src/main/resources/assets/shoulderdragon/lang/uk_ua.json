@@ -286,5 +286,17 @@
   "screen.shoulderdragon.emote.switchway": "Switchway",
   "screen.shoulderdragon.phrase.switchway.0": "Давай потанцюємо!",
   "screen.shoulderdragon.phrase.switchway.1": "Ну що, погнали!",
-  "screen.shoulderdragon.phrase.switchway.2": "Це мій танець!"
+  "screen.shoulderdragon.phrase.switchway.2": "Це мій танець!",
+  "screen.shoulderdragon.section.client": "КЛІЄНТ",
+  "screen.shoulderdragon.section.modes": "Режими",
+  "screen.shoulderdragon.section.options": "Опції",
+  "screen.shoulderdragon.section.values": "Значення",
+  "screen.shoulderdragon.tab.all": "Усі",
+  "screen.shoulderdragon.tab.on": "Увімкнено",
+  "screen.shoulderdragon.tab.bound": "З клавішею",
+  "screen.shoulderdragon.results": "Пошук",
+  "screen.shoulderdragon.hints": "ЛКМ вкл/викл   ПКМ налаштування   Esc закрити",
+  "screen.shoulderdragon.saved": "зберігається саме",
+  "screen.shoulderdragon.state.on": "увімкнено",
+  "screen.shoulderdragon.state.off": "вимкнено"
 }

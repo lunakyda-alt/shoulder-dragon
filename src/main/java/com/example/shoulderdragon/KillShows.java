@@ -14,10 +14,10 @@ import java.util.Random;
 
 /** Два килл-эффекта: FPV-дрон и чёрная дыра. Всё нарисовано своей геометрией и текстурами. */
 public final class KillShows {
-    public static final int DRONE_FLY = 26;
-    public static final int DRONE_END = 130;
-    public static final int HOLE_COLLAPSE = 84;
-    public static final int HOLE_END = 118;
+    public static final int DRONE_FLY = 68;
+    public static final int DRONE_END = 100;
+    public static final int HOLE_COLLAPSE = 72;
+    public static final int HOLE_END = 100;
     private static final int LIGHT = 0xF000F0;
 
     /** Всё, что нужно знать про убитого. */
@@ -65,7 +65,7 @@ public final class KillShows {
 
     /** Коробка с лёгкой «тенью» по граням: сверху светлее, снизу темнее. */
     private static void box(VertexConsumer buffer, MatrixStack.Entry entry, float x0, float y0, float z0, float x1,
-                            float y1, float z1, int color) {
+                            float y1, float z1, int color, int light) {
         float[][] faces = {
                 {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1},
                 {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0},
@@ -73,7 +73,7 @@ public final class KillShows {
                 {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1},
                 {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0},
                 {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}};
-        float[] shade = {0.5f, 1f, 0.8f, 0.8f, 0.68f, 0.68f};
+        float[] shade = {0.45f, 1f, 0.8f, 0.62f, 0.7f, 0.52f};
         for (int i = 0; i < 6; i++) {
             int a = color >>> 24;
             int r = (int) (((color >> 16) & 255) * shade[i]), g = (int) (((color >> 8) & 255) * shade[i]),
@@ -81,26 +81,27 @@ public final class KillShows {
             int shaded = a << 24 | r << 16 | g << 8 | b;
             for (int k = 0; k < 4; k++) {
                 Shapes.textured(buffer, entry, faces[i][k * 3], faces[i][k * 3 + 1], faces[i][k * 3 + 2], 0.5f, 0.5f,
-                        shaded, LIGHT);
+                        shaded, light);
             }
         }
     }
 
     // ---------------------------------------------------------------- дрон
 
-    /** Точка на дуге: от тебя вверх и вниз в цель. */
+    /** Путь дрона: вылетает от тебя, кружит над целью по спирали и пикирует в неё. */
     private static Vec3d path(Vec3d from, Vec3d to, float t) {
-        Vec3d middle = from.add(to).multiply(0.5);
-        double length = from.distanceTo(to);
-        Vec3d side = new Vec3d(to.z - from.z, 0, from.x - to.x).normalize().multiply(length * 0.12);
-        Vec3d control = middle.add(0, 1.6 + length * 0.16, 0).add(side);
-        double u = 1 - t;
-        return from.multiply(u * u).add(control.multiply(2 * u * t)).add(to.multiply(t * t));
+        double start = Math.atan2(from.z - to.z, from.x - to.x);
+        double reach = MathHelper.clamp(from.distanceTo(to) * 0.5 + 1.5, 2.5, 5.0);
+        double theta = start + Math.PI * 2 * 1.35 * t;
+        double fall = 1 - t;
+        double radius = reach * Math.pow(fall, 0.9);
+        double height = 3.6 * Math.pow(fall, 1.4) + 0.15 * fall;
+        Vec3d orbit = to.add(Math.cos(theta) * radius, height, Math.sin(theta) * radius);
+        return from.lerp(orbit, smooth(t / 0.22f));
     }
 
     private static float flown(float age) {
-        float t = MathHelper.clamp(age / DRONE_FLY, 0f, 1f);
-        return (float) Math.pow(t, 1.7);
+        return MathHelper.clamp(age / DRONE_FLY, 0f, 1f);
     }
 
     public static void drone(WorldRenderContext context, MatrixStack matrices, Vec3d camera, Target k, float age,
@@ -113,29 +114,36 @@ public final class KillShows {
         if (age < DRONE_FLY) {
             float t = flown(age);
             Vec3d at = path(k.from, to, t);
-            Vec3d ahead = path(k.from, to, Math.min(1f, t + 0.02f));
-            Vec3d d = ahead.subtract(at);
-            if (d.lengthSquared() < 1e-6) d = to.subtract(at);
-            float yaw = (float) Math.atan2(d.x, d.z);
-            float pitch = (float) -Math.asin(MathHelper.clamp(d.y / d.length(), -1, 1));
+            float yaw = heading(k.from, to, t), pitch = 0f;
+            Vec3d d = path(k.from, to, Math.min(1f, t + 0.012f)).subtract(path(k.from, to, Math.max(0f, t - 0.012f)));
+            if (d.lengthSquared() > 1e-8) pitch = (float) -Math.asin(MathHelper.clamp(d.y / d.length(), -1, 1));
+            // крен на поворотах: чем быстрее меняется курс, тем сильнее наклон
+            float turn = MathHelper.wrapDegrees((heading(k.from, to, Math.min(1f, t + 0.03f))
+                    - heading(k.from, to, Math.max(0f, t - 0.03f))) * MathHelper.DEGREES_PER_RADIAN)
+                    * MathHelper.RADIANS_PER_DEGREE;
+            float roll = MathHelper.clamp(-turn * 0.9f, -0.9f, 0.9f);
 
             // шлейф: прошлые положения дрона, чем старше, тем меньше и прозрачнее
             VertexConsumer glow = context.consumers().getBuffer(Shapes.layer("glow"));
-            for (int i = 1; i <= 16; i++) {
-                float past = age - i * 0.9f;
+            for (int i = 1; i <= 30; i++) {
+                float past = age - i * 0.8f;
                 if (past < 0) break;
                 Vec3d p = path(k.from, to, flown(past));
-                float fade = 1f - i / 17f;
+                float fade = 1f - i / 31f;
                 billboard(glow, entry, view, (float) (p.x - camera.x), (float) (p.y - camera.y),
-                        (float) (p.z - camera.z), 0.2f * fade + 0.03f, Shapes.alpha(accent, 0.55f * fade * fade));
+                        (float) (p.z - camera.z), 0.16f * fade + 0.02f, Shapes.alpha(accent, 0.5f * fade * fade));
             }
 
+            var client = MinecraftClient.getInstance();
+            int light = net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(client.world,
+                    net.minecraft.util.math.BlockPos.ofFloored(at));
             matrices.push();
             matrices.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotation(yaw));
             matrices.multiply(RotationAxis.POSITIVE_X.rotation(pitch));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotation(age * 0.5f));
-            body(context, matrices.peek(), accent, clock);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotation(roll));
+            matrices.scale(1.7f, 1.7f, 1.7f);
+            body(context, matrices, accent, clock, light);
             matrices.pop();
             return;
         }
@@ -144,35 +152,67 @@ public final class KillShows {
         explosion(context, entry, view, camera, k, to, e, accent);
     }
 
-    /** Сам дрон лицом вдоль +z. Размер около 40 см. */
-    private static void body(WorldRenderContext context, MatrixStack.Entry entry, int accent, long clock) {
+    private static float heading(Vec3d from, Vec3d to, float t) {
+        Vec3d d = path(from, to, Math.min(1f, t + 0.012f)).subtract(path(from, to, Math.max(0f, t - 0.012f)));
+        return (float) Math.atan2(d.x, d.z);
+    }
+
+    /** Сам дрон лицом вдоль +z. Размах около 80 см: рама, четыре луча, моторы, винты, камера, батарея. */
+    private static void body(WorldRenderContext context, MatrixStack matrices, int accent, long clock, int light) {
         VertexConsumer solid = context.consumers().getBuffer(Shapes.layer());
-        int dark = 0xFF1B1D23, mid = 0xFF2C303A, carbon = 0xFF111317;
-        box(solid, entry, -0.07f, -0.03f, -0.13f, 0.07f, 0.03f, 0.13f, dark);
-        box(solid, entry, -0.045f, 0.03f, -0.1f, 0.045f, 0.065f, 0.07f, mid);
-        // яркая полоска на батарее и камера спереди
-        box(solid, entry, -0.012f, 0.065f, -0.09f, 0.012f, 0.07f, 0.06f, accent);
-        box(solid, entry, -0.035f, -0.02f, 0.13f, 0.035f, 0.03f, 0.165f, carbon);
-        box(solid, entry, -0.018f, -0.008f, 0.165f, 0.018f, 0.022f, 0.175f, Shapes.alpha(accent, 1f));
-        // хвостовой огонёк мигает
-        if ((clock / 90) % 2 == 0) box(solid, entry, -0.015f, 0f, -0.15f, 0.015f, 0.025f, -0.13f, 0xFFFF3030);
-        // четыре луча и моторы с винтами
-        float[][] motors = {{0.17f, 0.17f}, {-0.17f, 0.17f}, {0.17f, -0.17f}, {-0.17f, -0.17f}};
         VertexConsumer blur = context.consumers().getBuffer(Shapes.layer("hole_disc"));
-        Vector3f x = new Vector3f(1, 0, 0), z = new Vector3f(0, 0, 1);
+        int dark = 0xFF1B1D23, mid = 0xFF2C303A, carbon = 0xFF111317, metal = 0xFF8E96A3;
+        MatrixStack.Entry e = matrices.peek();
+        // рама: две пластины и стойки между ними
+        box(solid, e, -0.07f, -0.03f, -0.13f, 0.07f, -0.018f, 0.13f, carbon, light);
+        box(solid, e, -0.065f, 0.018f, -0.125f, 0.065f, 0.03f, 0.125f, carbon, light);
+        for (float sx : new float[] {-0.055f, 0.055f}) {
+            for (float sz : new float[] {-0.105f, 0.105f}) box(solid, e, sx - 0.006f, -0.018f, sz - 0.006f, sx + 0.006f, 0.018f, sz + 0.006f, metal, light);
+        }
+        box(solid, e, -0.05f, -0.018f, -0.08f, 0.05f, 0.018f, 0.08f, dark, light);
+        // батарея с ремешком
+        box(solid, e, -0.04f, 0.03f, -0.1f, 0.04f, 0.075f, 0.065f, mid, light);
+        box(solid, e, -0.043f, 0.035f, -0.03f, 0.043f, 0.07f, -0.015f, carbon, light);
+        box(solid, e, -0.012f, 0.075f, -0.09f, 0.012f, 0.079f, 0.055f, accent, LIGHT);
+        // антенна и мигающий огонёк сзади
+        box(solid, e, -0.004f, 0.03f, -0.135f, 0.004f, 0.12f, -0.127f, carbon, light);
+        box(solid, e, -0.008f, 0.12f, -0.139f, 0.008f, 0.132f, -0.123f, (clock / 90) % 2 == 0 ? 0xFFFF3030 : 0xFF551010, LIGHT);
+
+        // камера спереди, чуть задрана вверх
+        matrices.push();
+        matrices.translate(0, 0.0, 0.135f);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation(-0.45f));
+        MatrixStack.Entry cam = matrices.peek();
+        box(solid, cam, -0.05f, -0.025f, -0.02f, -0.043f, 0.03f, 0.03f, carbon, light);
+        box(solid, cam, 0.043f, -0.025f, -0.02f, 0.05f, 0.03f, 0.03f, carbon, light);
+        box(solid, cam, -0.036f, -0.022f, -0.015f, 0.036f, 0.026f, 0.03f, dark, light);
+        box(solid, cam, -0.018f, -0.012f, 0.03f, 0.018f, 0.016f, 0.045f, mid, light);
+        box(solid, cam, -0.011f, -0.006f, 0.045f, 0.011f, 0.01f, 0.05f, 0xFF63D2FF, LIGHT);
+        matrices.pop();
+
+        // четыре луча по диагоналям: мотор, три лопасти и размытый диск
+        float[] angles = {MathHelper.PI / 4, 3 * MathHelper.PI / 4, -MathHelper.PI / 4, -3 * MathHelper.PI / 4};
         for (int i = 0; i < 4; i++) {
-            float mx = motors[i][0], mz = motors[i][1];
-            box(solid, entry, Math.min(0, mx) - 0.012f, -0.012f, Math.min(0, mz) - 0.012f,
-                    Math.max(0, mx) + 0.012f, 0.012f, Math.max(0, mz) + 0.012f, carbon);
-            box(solid, entry, mx - 0.03f, 0.012f, mz - 0.03f, mx + 0.03f, 0.05f, mz + 0.03f, mid);
-            float spin = clock * 0.09f * (i % 2 == 0 ? 1 : -1);
-            for (int blade = 0; blade < 2; blade++) {
-                float a = spin + blade * MathHelper.HALF_PI;
-                float cx = MathHelper.cos(a) * 0.11f, cz = MathHelper.sin(a) * 0.11f;
-                box(solid, entry, mx - Math.abs(cx) - 0.006f, 0.055f, mz - Math.abs(cz) - 0.006f,
-                        mx + Math.abs(cx) + 0.006f, 0.058f, mz + Math.abs(cz) + 0.006f, 0xE0262A33);
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(angles[i]));
+            MatrixStack.Entry arm = matrices.peek();
+            box(solid, arm, 0.04f, -0.012f, -0.017f, 0.215f, 0.006f, 0.017f, carbon, light);
+            box(solid, arm, 0.2f, -0.016f, -0.026f, 0.255f, 0.034f, 0.026f, mid, light);
+            box(solid, arm, 0.2f, 0.034f, -0.014f, 0.255f, 0.042f, 0.014f, metal, light);
+            matrices.push();
+            matrices.translate(0.2275f, 0.045f, 0);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(clock * 0.07f * (i % 2 == 0 ? 1 : -1)));
+            for (int blade = 0; blade < 3; blade++) {
+                matrices.push();
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(blade * MathHelper.TAU / 3));
+                box(solid, matrices.peek(), 0f, 0f, -0.011f, 0.115f, 0.004f, 0.011f, 0xE0262A33, light);
+                matrices.pop();
             }
-            plane(blur, entry, mx, 0.058f, mz, x, z, 0.13f, 0x30AAB3C4);
+            matrices.pop();
+            plane(blur, arm, 0.2275f, 0.047f, 0f, new Vector3f(1, 0, 0), new Vector3f(0, 0, 1), 0.125f, 0x28AAB3C4);
+            // огонёк на конце луча
+            box(solid, arm, 0.245f, 0.0f, -0.006f, 0.26f, 0.014f, 0.006f, i < 2 ? 0xFF3CFF7A : 0xFFFF3030, LIGHT);
+            matrices.pop();
         }
     }
 
@@ -203,7 +243,7 @@ public final class KillShows {
         for (int i = 0; i < 90; i++) {
             double a = random.nextDouble() * Math.PI * 2, b = random.nextDouble() * 2 - 1;
             double speed = 0.12 + random.nextDouble() * 0.38;
-            float life = 22 + random.nextInt(26);
+            float life = 14 + random.nextInt(18);
             if (e > life) continue;
             double run = speed * (1 - Math.exp(-0.16 * e)) / 0.16 * scale;
             double r = Math.sqrt(1 - b * b);
@@ -240,14 +280,14 @@ public final class KillShows {
         float middle = k.height * 0.5f;
         float cx = (float) (k.pos.x - camera.x), cy = (float) (k.pos.y - camera.y) + middle,
                 cz = (float) (k.pos.z - camera.z);
-        float grow = smooth(age / 14f);
-        float collapse = 1f - smooth((age - HOLE_COLLAPSE) / 14f);
+        float grow = smooth(age / 12f);
+        float collapse = 1f - smooth((age - HOLE_COLLAPSE) / 12f);
         float radius = MathHelper.clamp(k.height * 0.2f, 0.22f, 0.55f) * grow * collapse;
         int heat = DragonMesh.mix(accent, 0xFFFFC890, 0.55f);
         VertexConsumer glow = context.consumers().getBuffer(Shapes.layer("glow"));
 
         // частицы тела затягивает по спирали
-        float pull = smooth((age - 6f) / 72f);
+        float pull = smooth((age - 5f) / 60f);
         float cos = MathHelper.cos(k.yaw), sin = MathHelper.sin(k.yaw);
         for (Cloud.Dot dot : k.body) {
             float own = MathHelper.clamp((pull - dot.fade() * 0.35f) / 0.65f, 0f, 1f);
@@ -291,8 +331,8 @@ public final class KillShows {
 
         // в конце дыра схлопывается кольцом света
         float e = age - HOLE_COLLAPSE;
-        if (e > 0 && e < 24) {
-            float f = 1f - e / 24f;
+        if (e > 0 && e < 22) {
+            float f = 1f - e / 22f;
             VertexConsumer halo = context.consumers().getBuffer(Shapes.layer("hole_halo"));
             billboard(halo, entry, view, cx, cy, cz, 0.4f + e * 0.2f, Shapes.alpha(0xFFFFFFFF, f));
             billboard(glow, entry, view, cx, cy, cz, 0.6f * (1f - e / 10f), Shapes.alpha(0xFFFFFFFF, Math.max(0f, 1f - e / 10f)));

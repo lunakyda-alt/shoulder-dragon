@@ -126,6 +126,12 @@ public final class KillEffects {
                 : DragonPositions.current(client.player, 0, 1f);
         kill.body = Cloud.make(shape(target), RANDOM.nextLong());
         kill.yaw = -target.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        // само тело убираем сразу: его заменяют частицы, дрон или чёрная дыра
+        if (kill.mode != DragonConfig.KillEffect.DRAGON && !(target instanceof ClientPlayerEntity)) {
+            for (net.minecraft.entity.Entity.RemovalReason reason : net.minecraft.entity.Entity.RemovalReason.values()) {
+                if (reason.name().equals("KILLED")) client.world.removeEntity(target.getId(), reason);
+            }
+        }
         if (KILLS.size() >= 3) KILLS.remove(0);
         KILLS.add(kill);
     }

@@ -286,5 +286,17 @@
   "screen.shoulderdragon.emote.switchway": "Switchway",
   "screen.shoulderdragon.phrase.switchway.0": "Let's dance!",
   "screen.shoulderdragon.phrase.switchway.1": "Here we go!",
-  "screen.shoulderdragon.phrase.switchway.2": "This is my dance!"
+  "screen.shoulderdragon.phrase.switchway.2": "This is my dance!",
+  "screen.shoulderdragon.section.client": "CLIENT",
+  "screen.shoulderdragon.section.modes": "Modes",
+  "screen.shoulderdragon.section.options": "Options",
+  "screen.shoulderdragon.section.values": "Values",
+  "screen.shoulderdragon.tab.all": "All",
+  "screen.shoulderdragon.tab.on": "Enabled",
+  "screen.shoulderdragon.tab.bound": "Bound",
+  "screen.shoulderdragon.results": "Search",
+  "screen.shoulderdragon.hints": "LMB toggle   RMB settings   Esc close",
+  "screen.shoulderdragon.saved": "auto-saved",
+  "screen.shoulderdragon.state.on": "enabled",
+  "screen.shoulderdragon.state.off": "disabled"
 }

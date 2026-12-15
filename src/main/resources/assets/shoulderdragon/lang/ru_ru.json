@@ -286,5 +286,17 @@
   "screen.shoulderdragon.emote.switchway": "Switchway",
   "screen.shoulderdragon.phrase.switchway.0": "Давай потанцуем!",
   "screen.shoulderdragon.phrase.switchway.1": "Ну что, погнали!",
-  "screen.shoulderdragon.phrase.switchway.2": "Это мой танец!"
+  "screen.shoulderdragon.phrase.switchway.2": "Это мой танец!",
+  "screen.shoulderdragon.section.client": "КЛИЕНТ",
+  "screen.shoulderdragon.section.modes": "Режимы",
+  "screen.shoulderdragon.section.options": "Опции",
+  "screen.shoulderdragon.section.values": "Значения",
+  "screen.shoulderdragon.tab.all": "Все",
+  "screen.shoulderdragon.tab.on": "Включено",
+  "screen.shoulderdragon.tab.bound": "С клавишей",
+  "screen.shoulderdragon.results": "Поиск",
+  "screen.shoulderdragon.hints": "ЛКМ вкл/выкл   ПКМ настройки   Esc закрыть",
+  "screen.shoulderdragon.saved": "сохраняется само",
+  "screen.shoulderdragon.state.on": "включено",
+  "screen.shoulderdragon.state.off": "выключено"
 }

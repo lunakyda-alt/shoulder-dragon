@@ -17,7 +17,7 @@ import java.util.Map;
 
 /** Меню: разделы слева, поиск сверху, карточки функций и панель настроек справа. */
 public class DragonScreen extends Screen {
-    private static final int SIDE_W = 116;
+    private static final int SIDE_W = 122;
     private static final int CARD_H = 31;
     private static final int GAP = 5;
     private static final int PREVIEW_H = 86;
@@ -25,7 +25,7 @@ public class DragonScreen extends Screen {
     // разделы боковой колонки: 0..4 совпадают с Modules, дальше свои страницы
     private static final int FAVORITES = 5, CONFIGS = 6, THEMES = 7;
     private static final int[] ORDER = {Modules.COMBAT, Modules.WORLD, Modules.SCREEN,
-            CONFIGS, THEMES, Modules.COSMETIC, Modules.OTHER, FAVORITES};
+            Modules.COSMETIC, Modules.OTHER, FAVORITES, CONFIGS, THEMES};
     private static final String[] NAMES = {"cosmetic", "world", "screen", "combat", "settings", "favorites",
             "configs", "themes"};
     private static final float[][] ICONS = {Ui.WING, Ui.MOUNTAIN, Ui.SCREEN, Ui.TARGET_ICON, Ui.GEAR, Ui.STAR,
@@ -45,8 +45,6 @@ public class DragonScreen extends Screen {
 
     private static int page = Modules.COMBAT;
     private static String opened;
-    /** true, если панель настроек закрыли крестиком: тогда карточки идут в две колонки. */
-    private static boolean closed;
 
     private List<Modules.Module> modules = Modules.build();
     private final List<Hit> hits = new ArrayList<>();
@@ -74,25 +72,43 @@ public class DragonScreen extends Screen {
 
     // ---------- размеры ----------
 
-    private int panelW() { return Math.min(500, width - 8); }
-    private int panelH() { return Math.min(336, height - 8); }
+    private static int tab; // 0 все, 1 включённые, 2 с клавишей
+    private static final java.util.Set<String> COLLAPSED = new java.util.HashSet<>();
+    private static final int MUTED2 = 0xFF5F6B72;
+    private static final int PANEL = 0xFF0C1215;
+    private static final int ROW = 0xFF0F171B;
+    private static final int LINE = 0xFF1B262B;
+
+    private int panelW() { return Math.min(640, width - 8); }
+    private int panelH() { return Math.min(364, height - 8); }
     private int left() { return (width - panelW()) / 2; }
     private int top() { return (height - panelH()) / 2; }
-    private int contentX() { return left() + SIDE_W + 8; }
-    private int contentY() { return top() + 39; }
-    private int contentW() { return panelW() - SIDE_W - 16; }
-    private int contentH() { return panelH() - 47; }
+    private int contentX() { return left() + SIDE_W + 10; }
+    private int contentY() { return top() + 42; }
+    private int contentW() { return panelW() - SIDE_W - 20; }
+    private int contentH() { return panelH() - 42 - 22; }
+    private int listW() { return Math.max(176, contentW() * 42 / 100); }
+    private int setX() { return contentX() + listW() + 10; }
+    private int setW() { return contentW() - listW() - 10; }
 
     private Modules.Module module(String key) {
         return modules.stream().filter(m -> m.key().equals(key)).findFirst().orElse(null);
     }
 
-    private List<Modules.Module> visible() {
+    private List<Modules.Module> inPage() {
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<String> favorites = DragonConfig.get().favorites;
         return modules.stream().filter(m -> !q.isEmpty()
                 ? Fonts.tr("module." + m.key()).toLowerCase(Locale.ROOT).contains(q)
                 : page == FAVORITES ? favorites.contains(m.key()) : m.category() == page).toList();
+    }
+
+    private List<Modules.Module> visible() {
+        return inPage().stream().filter(m -> switch (tab) {
+            case 1 -> m.on() != null && m.on().getAsBoolean();
+            case 2 -> DragonConfig.get().binds.containsKey(m.key());
+            default -> true;
+        }).toList();
     }
 
     // ---------- рисование ----------
@@ -105,11 +121,6 @@ public class DragonScreen extends Screen {
     private static void box(DrawContext context, int x, int y, int w, int h, int radius, int fill, int border) {
         Ui.round(context, x, y, w, h, radius, border);
         Ui.round(context, x + 1, y + 1, w - 2, h - 2, radius - 1, fill);
-    }
-
-    /** Мягкое свечение вокруг выбранного. */
-    private static void glow(DrawContext context, int x, int y, int w, int h, int radius, int accent) {
-        // свечение убрано: оно мешало читать названия
     }
 
     private void hit(int x, int y, int w, int h, Action action) {
@@ -127,6 +138,12 @@ public class DragonScreen extends Screen {
         return anim.merge(key, target, (old, t) -> Math.abs(t - old) < 0.02f ? t : old + (t - old) * 0.3f);
     }
 
+    /** Переключатель-таблетка. */
+    private void toggle(DrawContext context, int x, int y, float at, int accent) {
+        Ui.round(context, x, y, 24, 12, 6, DragonMesh.mix(0xFF26323A, accent, at));
+        Ui.circle(context, x + 6 + Math.round(12 * at), y + 6, 4.5f, 0xFFFFFFFF);
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         DragonConfig config = DragonConfig.get();
@@ -134,162 +151,191 @@ public class DragonScreen extends Screen {
         int x = left(), y = top();
         hits.clear();
 
-        box(context, x, y, panelW(), panelH(), 12, 0xF8090B13, Shapes.alpha(accent, 0.35f));
+        box(context, x, y, panelW(), panelH(), 12, 0xF5070C0F, 0x26FFFFFF);
         sidebar(context, mouseX, mouseY, accent);
-        context.fill(x + SIDE_W, y + 8, x + SIDE_W + 1, y + panelH() - 8, BORDER);
+        context.fill(x + SIDE_W, y + 10, x + SIDE_W + 1, y + panelH() - 10, LINE);
 
-        // поиск и две кнопки справа
-        int sw = contentW() - 48;
-        box(context, contentX(), y + 10, sw, 21, 10, CARD, search.focused ? accent : BORDER);
-        Ui.icon(context, Ui.SEARCH, contentX() + 8, y + 15, 10, 1.8f, TEXT);
-        search.draw(context, contentX() + 23, y + 17, sw - 30);
-        hit(contentX(), y + 10, sw, 21, (mx, b) -> search.focused = true);
-        topButton(context, contentX() + sw + 8, y + 13, Ui.FOLDER, CONFIGS);
-        topButton(context, contentX() + sw + 29, y + 13, Ui.GEAR, Modules.OTHER);
+        // сверху: поиск слева, подсказка про сохранение и конфиги справа
+        int sw = Math.min(230, contentW() * 45 / 100);
+        box(context, contentX(), y + 10, sw, 22, 8, ROW, search.focused ? accent : LINE);
+        Ui.icon(context, Ui.SEARCH, contentX() + 8, y + 16, 10, 1.4f, MUTED);
+        search.draw(context, contentX() + 24, y + 18, sw - 32);
+        hit(contentX(), y + 10, sw, 22, (mx, b) -> search.focused = true);
+        String chip = Fonts.tr("saved");
+        int cw = Fonts.monoSmallWidth(chip) + 24;
+        int cx = contentX() + contentW() - cw;
+        box(context, cx, y + 10, cw, 22, 8, ROW, LINE);
+        Ui.circle(context, cx + 10, y + 21, 2.5f, 0xFF4CD27A);
+        Fonts.drawMonoSmall(context, chip, cx + 18, y + 18, MUTED);
+        int configW = Fonts.monoSmallWidth(Fonts.tr("category.configs")) + 28;
+        int configX = cx - configW - 6;
+        box(context, configX, y + 10, configW, 22, 8, ROW, page == CONFIGS ? accent : LINE);
+        Ui.icon(context, Ui.FOLDER, configX + 7, y + 16, 10, 1.4f, MUTED);
+        Fonts.drawMonoSmall(context, Fonts.tr("category.configs"), configX + 20, y + 18, TEXT);
+        hit(configX, y + 10, configW, 22, (mx, b) -> show(CONFIGS));
 
-        // как на референсе, справа сразу открыты настройки первой функции
-        if (!closed && (opened == null || module(opened) == null) && !visible().isEmpty()) {
-            opened = visible().get(0).key();
-        }
-        Modules.Module open = closed || opened == null ? null : module(opened);
         if (query.isEmpty() && page == CONFIGS) {
             configs(context, accent);
         } else if (query.isEmpty() && page == THEMES) {
             themes(context, accent);
         } else {
-            cards(context, mouseX, mouseY, accent, open);
-            if (open != null) settings(context, mouseX, mouseY, accent, open);
+            List<Modules.Module> list = visible();
+            if ((opened == null || module(opened) == null) && !list.isEmpty()) opened = list.get(0).key();
+            if (opened != null && list.stream().noneMatch(m -> m.key().equals(opened)) && !list.isEmpty()) {
+                opened = list.get(0).key();
+            }
+            list(context, mouseX, mouseY, accent, list);
+            Modules.Module open = opened == null ? null : module(opened);
+            if (open != null && !list.isEmpty()) settings(context, mouseX, mouseY, accent, open);
         }
-        if (dropdown != null) dropdown(context, mouseX, mouseY, accent);
-    }
 
-    private void topButton(DrawContext context, int x, int y, float[] icon, int target) {
-        Ui.icon(context, icon, x, y, 15, 1.9f, page == target ? light(DragonConfig.get().accentColor()) : TEXT);
-        hit(x - 2, y - 2, 19, 19, (mx, b) -> show(target));
+        // подсказка внизу
+        String hint = Fonts.tr("hints");
+        Fonts.drawMonoSmall(context, hint, x + panelW() - 14 - Fonts.monoSmallWidth(hint), y + panelH() - 15, MUTED2);
+        if (dropdown != null) dropdown(context, mouseX, mouseY, accent);
     }
 
     private void show(int target) {
         page = target;
         scroll = 0;
+        panelScroll = 0;
         opened = null;
-        closed = false;
+        tab = 0;
         search.text = "";
         query = "";
     }
 
     private void sidebar(DrawContext context, int mouseX, int mouseY, int accent) {
         int x = left(), y = top(), h = panelH();
-        glow(context, x + 10, y + 10, 26, 26, 8, accent);
-        Ui.gradient(context, x + 10, y + 10, 26, 26, 8, light(accent), accent);
-        Ui.icon(context, Ui.WING, x + 14, y + 14, 18, 1.6f, 0xFFFFFFFF);
-        Fonts.drawBold(context, "Dragon", x + 42, y + 14, TEXT);
-        Fonts.drawSmall(context, "4.5 RELEASE", x + 42, y + 26, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
+        Ui.gradient(context, x + 12, y + 12, 24, 24, 8, light(accent), accent);
+        Ui.icon(context, Ui.WING, x + 15, y + 15, 18, 1.4f, 0xFFFFFFFF);
+        Fonts.drawSerif(context, "Dragon", x + 42, y + 12, TEXT);
+        Fonts.drawMonoSmall(context, "v4.7.0", x + 42, y + 29, MUTED2);
 
-        int step = h < 300 ? 17 : 21;
-        int row = y + 42;
+        int step = h < 320 ? 18 : 21;
+        int row = y + 46;
         for (int i = 0; i < ORDER.length; i++) {
-            if (i == 0 || i == 3 || i == 5) {
-                String label = Fonts.tr(i == 0 ? "section.modules" : i == 3 ? "section.settings" : "section.more");
-                Fonts.drawSmall(context, label, x + 12, row + 2, MUTED);
-                row += 12;
+            if (i == 0 || i == 5) {
+                Fonts.drawMonoSmall(context, Fonts.tr(i == 0 ? "section.modules" : "section.client"), x + 14, row + 1,
+                        MUTED2);
+                row += 13;
             }
             int target = ORDER[i];
             boolean active = page == target && query.isEmpty();
             int bx = x + 8, bw = SIDE_W - 16, bh = step - 2;
             if (active) {
-                glow(context, bx, row, bw, bh, 7, accent);
-                Ui.gradient(context, bx, row, bw, bh, 7, light(accent), accent);
+                Ui.round(context, bx, row, bw, bh, 7, DragonMesh.mix(0xFF111A1F, accent, 0.2f));
+                Ui.round(context, bx, row + 4, 2, bh - 8, 1, accent);
             } else if (mouseX >= bx && mouseX < bx + bw && mouseY >= row && mouseY < row + bh) {
-                Ui.round(context, bx, row, bw, bh, 7, 0x12FFFFFF);
+                Ui.round(context, bx, row, bw, bh, 7, 0x10FFFFFF);
             }
-            Ui.icon(context, ICONS[target], bx + 7, row + (bh - 11) / 2, 11, 1.8f, TEXT);
-            Fonts.drawBold(context, Fonts.tr("category." + NAMES[target]), bx + 24, row + (bh - 8) / 2, TEXT);
+            Ui.icon(context, ICONS[target], bx + 8, row + (bh - 10) / 2, 10, 1.4f, active ? TEXT : MUTED);
+            Fonts.drawMono(context, Fonts.tr("category." + NAMES[target]), bx + 24, row + (bh - 8) / 2,
+                    active ? TEXT : 0xFFB4BDC2);
+            if (target <= Modules.OTHER) {
+                long on = modules.stream().filter(m -> m.category() == target && m.on() != null
+                        && m.on().getAsBoolean()).count();
+                long all = modules.stream().filter(m -> m.category() == target).count();
+                String count = on + "/" + all;
+                Fonts.drawMonoSmall(context, count, bx + bw - 7 - Fonts.monoSmallWidth(count), row + (bh - 6) / 2,
+                        on > 0 ? light(accent) : MUTED2);
+            }
             hit(bx, row, bw, bh, (mx, b) -> show(target));
             row += step;
         }
 
-        int by = y + h - 22;
-        Ui.icon(context, Ui.POWER, x + 14, by + 2, 12, 1.9f, TEXT);
-        Fonts.drawBold(context, Fonts.tr("exit"), x + 31, by + 4, TEXT);
-        hit(x + 8, by - 1, SIDE_W - 16, 18, (mx, b) -> close());
+        // внизу: игрок и выход
+        int by = y + h - 40;
+        Ui.round(context, x + 8, by, SIDE_W - 16, 30, 8, ROW);
+        Ui.gradient(context, x + 14, by + 5, 20, 20, 10, light(accent), accent);
+        String name = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
+        Fonts.drawMono(context, Fonts.fit(name, SIDE_W - 62, false), x + 40, by + 6, TEXT);
+        Fonts.drawMonoSmall(context, Fonts.tr("exit"), x + 40, by + 18, MUTED2);
+        Ui.icon(context, Ui.POWER, x + SIDE_W - 28, by + 9, 11, 1.5f, MUTED);
+        hit(x + 8, by, SIDE_W - 16, 30, (mx, b) -> close());
     }
 
-    private void cards(DrawContext context, int mouseX, int mouseY, int accent, Modules.Module open) {
-        List<Modules.Module> list = visible();
-        int columns = open == null ? 2 : 1;
-        int w = open == null ? (contentW() - GAP - 4) / 2 : contentW() / 2 - 8;
-        int rows = (list.size() + columns - 1) / columns;
-        listHeight = rows * (CARD_H + GAP) - GAP + 4;
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, listHeight - contentH())));
-        int topY = contentY(), bottom = contentY() + contentH();
+    private void list(DrawContext context, int mouseX, int mouseY, int accent, List<Modules.Module> list) {
+        int lx = contentX(), lw = listW(), top = contentY();
+        String title = query.isEmpty() ? Fonts.tr("category." + NAMES[page]) : Fonts.tr("results");
+        List<Modules.Module> all = inPage();
+        long live = all.stream().filter(m -> m.on() != null && m.on().getAsBoolean()).count();
+        Fonts.drawSerif(context, title, lx, top - 2, TEXT);
+        Fonts.drawMonoSmall(context, live + " / " + all.size() + " live", lx + Fonts.serifWidth(title) + 8, top + 6,
+                MUTED2);
 
-        context.enableScissor(contentX() - 3, topY, contentX() + contentW(), bottom);
+        // вкладки: все, включённые, с клавишей
+        String[] tabs = {Fonts.tr("tab.all"), Fonts.tr("tab.on"), Fonts.tr("tab.bound")};
+        int ty = top + 24, tw = lw / 3;
+        Ui.round(context, lx, ty, lw, 20, 8, ROW);
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            if (tab == i) Ui.round(context, lx + i * tw + 2, ty + 2, tw - 4, 16, 6, DragonMesh.mix(0xFF18242A, accent, 0.25f));
+            Fonts.drawMonoSmall(context, tabs[i], lx + i * tw + (tw - Fonts.monoSmallWidth(tabs[i])) / 2, ty + 7,
+                    tab == i ? TEXT : MUTED);
+            hit(lx + i * tw, ty, tw, 20, (mx, b) -> {
+                tab = index;
+                scroll = 0;
+            });
+        }
+
+        int rowH = 31, gap = 3, topY = ty + 26, bottom = contentY() + contentH();
+        int total = list.size() * (rowH + gap);
+        int visibleH = bottom - topY;
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, total - visibleH)));
+        context.enableScissor(lx - 2, topY, lx + lw + 2, bottom);
         for (int i = 0; i < list.size(); i++) {
             Modules.Module m = list.get(i);
-            int x = contentX() + (i % columns) * (w + GAP);
-            int y = topY + 2 + (i / columns) * (CARD_H + GAP) - scroll;
-            if (y > bottom || y + CARD_H < topY) continue;
-            card(context, mouseX, mouseY, accent, m, x, y, w);
+            int y = topY + i * (rowH + gap) - scroll;
+            if (y > bottom || y + rowH < topY) continue;
+            row(context, mouseX, mouseY, accent, m, i, lx, y, lw, rowH, topY, bottom);
         }
         context.disableScissor();
-        if (listHeight > contentH()) {
-            // тонкая полоса прокрутки справа от карточек
-            int bar = Math.max(20, contentH() * contentH() / listHeight);
-            int at = topY + (contentH() - bar) * scroll / (listHeight - contentH());
-            int bx = contentX() + columns * (w + GAP) - GAP + 2;
-            Ui.round(context, bx, at, 2, bar, 1, DragonMesh.mix(accent, 0xFFFFFFFF, 0.35f));
+        if (total > visibleH) {
+            int bar = Math.max(18, visibleH * visibleH / total);
+            int at = topY + (visibleH - bar) * scroll / (total - visibleH);
+            Ui.round(context, lx + lw + 3, at, 2, bar, 1, DragonMesh.mix(accent, 0xFFFFFFFF, 0.3f));
         }
         if (list.isEmpty()) {
-            Fonts.draw(context, Fonts.tr(page == FAVORITES && query.isEmpty() ? "no_favorites" : "nothing"),
-                    contentX() + 8, topY + 12, MUTED);
+            Fonts.drawMonoSmall(context, Fonts.tr(page == FAVORITES && query.isEmpty() ? "no_favorites" : "nothing"),
+                    lx + 4, topY + 8, MUTED);
         }
     }
 
-    private void card(DrawContext context, int mouseX, int mouseY, int accent, Modules.Module m,
-                      int x, int y, int w) {
+    private void row(DrawContext context, int mouseX, int mouseY, int accent, Modules.Module m, int index, int x,
+                     int y, int w, int h, int topY, int bottom) {
         boolean on = m.on() != null && m.on().getAsBoolean();
         float lit = smooth("card." + m.key(), on);
-        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + CARD_H;
-        if (lit > 0.01f) {
-            if (lit > 0.5f) glow(context, x, y, w, CARD_H, 7, accent);
-            Ui.gradient(context, x, y, w, CARD_H, 7,
-                    DragonMesh.mix(CARD, accent, 0.42f * lit), DragonMesh.mix(CARD, accent, 0.28f * lit));
+        boolean selected = m.key().equals(opened);
+        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h && mouseY >= topY && mouseY < bottom;
+        if (selected) {
+            box(context, x, y, w, h, 8, DragonMesh.mix(0xFF111B20, accent, 0.14f), Shapes.alpha(accent, 0.55f));
         } else {
-            box(context, x, y, w, CARD_H, 7, hover ? 0xFF161B29 : CARD,
-                    !closed && m.key().equals(opened) ? accent : BORDER);
+            Ui.round(context, x, y, w, h, 8, hover ? 0xFF121C21 : ROW);
         }
+        Fonts.drawMonoSmall(context, String.valueOf(index + 1), x + 7, y + 7, MUTED2);
+        Ui.circle(context, x + 21, y + 10, 2.2f, DragonMesh.mix(0xFF2C3940, light(accent), lit));
 
         String bound = bindName(m.key());
-        String title = Fonts.fit(Fonts.tr("module." + m.key()), w - 50 - (bound.isEmpty() ? 0 : 18), true);
-        Fonts.drawBold(context, title, x + 8, y + 6, TEXT);
-        int ix = x + 14 + Fonts.boldWidth(title);
-        Ui.icon(context, Ui.GEAR, ix, y + 5, 10, 1.9f, TEXT);
-        Ui.icon(context, Ui.CLIP, ix + 13, y + 5, 10, 1.6f, binding != null && binding.equals(m.key())
-                ? 0xFFFFC043 : DragonMesh.mix(MUTED, TEXT, lit));
+        int right = x + w - 12 - (m.on() != null ? 30 : 0);
         if (!bound.isEmpty()) {
-            Fonts.drawSmall(context, "[" + bound + "]", x + w - 8 - Fonts.smallWidth("[" + bound + "]"), y + 6, TEXT);
+            String chip = "[" + bound + "]";
+            right -= Fonts.monoSmallWidth(chip) + 4;
+            Fonts.drawMonoSmall(context, chip, right + 4, y + 7, light(accent));
         }
-        Fonts.drawSmall(context, Fonts.fitSmall(Fonts.tr("desc." + m.key()), w - 16), x + 8, y + 19,
-                DragonMesh.mix(MUTED, TEXT, lit));
+        String name = Fonts.fit(Fonts.tr("module." + m.key()), right - (x + 30) - 4, false);
+        Fonts.drawMono(context, Fonts.fitMono(Fonts.tr("module." + m.key()), right - (x + 30) - 4, false), x + 30, y + 5,
+                DragonMesh.mix(0xFFB9C2C7, TEXT, lit));
+        Fonts.drawMonoSmall(context, Fonts.fitMono("// " + Fonts.tr("desc." + m.key()), w - 42, true), x + 30, y + 18,
+                MUTED2);
+        if (m.on() != null) toggle(context, x + w - 34, y + 9, lit, accent);
 
-        int topY = contentY(), bottom = contentY() + contentH();
-        // значки проверяются первыми, потом сама карточка
-        hitIn(topY, bottom, x, y, w, CARD_H, (mx, button) -> {
-            if (button == 1) {
-                openSettings(m.key());
-            } else {
-                Modules.toggle(m);
-            }
+        hitIn(topY, bottom, x, y, w, h, (mx, button) -> {
+            opened = m.key();
+            panelScroll = 0;
+            dropdown = null;
+            if (button == 0 && m.on() != null) Modules.toggle(m);
         });
-        hitIn(topY, bottom, ix - 2, y + 2, 14, 15, (mx, button) -> openSettings(m.key()));
-        hitIn(topY, bottom, ix + 12, y + 2, 13, 15, (mx, button) -> binding = m.key());
-    }
-
-    private void openSettings(String key) {
-        closed = key.equals(opened) && !closed;
-        opened = key;
-        panelScroll = 0;
-        dropdown = null;
     }
 
     private String bindName(String key) {
@@ -298,130 +344,216 @@ public class DragonScreen extends Screen {
         return code == null ? "" : InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString();
     }
 
-    private void settings(DrawContext context, int mouseX, int mouseY, int accent, Modules.Module m) {
-        int w = contentW() / 2 + 2, x = contentX() + contentW() - w, y = contentY() + 2, h = contentH() - 2;
-        box(context, x, y, w, h, 8, 0xFF0D111C, BORDER);
+    /** Заголовок раздела с рамкой; возвращает новую позицию по вертикали. */
+    private int section(DrawContext context, String id, String title, int count, float[] icon, int x, int w, int row,
+                        int accent, int topY, int bottom, int bodyHeight) {
+        boolean closedSection = COLLAPSED.contains(id);
+        int height = closedSection ? 24 : 24 + bodyHeight;
+        box(context, x, row, w, height, 9, PANEL, LINE);
+        Ui.icon(context, icon, x + 9, row + 7, 10, 1.4f, light(accent));
+        Fonts.drawMono(context, title.toUpperCase(Locale.ROOT), x + 24, row + 8, TEXT);
+        String number = String.valueOf(count);
+        Fonts.drawMonoSmall(context, number, x + w - 26 - Fonts.monoSmallWidth(number), row + 9, MUTED2);
+        Ui.icon(context, closedSection ? Ui.NEXT : Ui.DOWN, x + w - 19, row + 8, 9, 1.6f, MUTED);
+        hitIn(topY, bottom, x, row, w, 24, (mx, b) -> {
+            if (!COLLAPSED.remove(id)) COLLAPSED.add(id);
+        });
+        return height;
+    }
 
-        // шапка панели
-        Ui.gradient(context, x, y, w, 23, 8, light(accent), accent);
-        Ui.icon(context, Ui.GEAR, x + 8, y + 6, 11, 1.9f, 0xFFFFFFFF);
-        String title = Fonts.fit(Fonts.tr("module." + m.key()), w - 70, true);
-        Fonts.drawBold(context, title, x + (w - Fonts.boldWidth(title)) / 2, y + 8, 0xFFFFFFFF);
+    private void settings(DrawContext context, int mouseX, int mouseY, int accent, Modules.Module m) {
+        int x = setX(), w = setW(), y = contentY() - 2, topY = y;
+        int bottom = contentY() + contentH();
+        boolean on = m.on() != null && m.on().getAsBoolean();
+
+        // шапка: путь, название и переключатель
+        Fonts.drawMonoSmall(context, (Fonts.tr("category." + NAMES[m.category()]) + " . MODULE").toUpperCase(Locale.ROOT),
+                x, y, MUTED2);
+        if (m.on() != null) {
+            float at = smooth("head." + m.key(), on);
+            toggle(context, x + w - 26, y - 1, at, accent);
+            String state = Fonts.tr(on ? "state.on" : "state.off");
+            Fonts.drawMonoSmall(context, state, x + w - 32 - Fonts.monoSmallWidth(state), y + 1, on ? light(accent) : MUTED);
+            hit(x + w - 90, y - 3, 90, 17, (mx, b) -> Modules.toggle(m));
+        }
+        String bound = bindName(m.key());
+        String name = Fonts.tr("module." + m.key());
+        Fonts.drawSerif(context, name + " {", x, y + 12, TEXT);
+        Fonts.drawMonoSmall(context, "@Bind(\"" + (bound.isEmpty() ? "-" : bound) + "\")",
+                x + Fonts.serifWidth(name + " {") + 8, y + 22, MUTED);
+        hit(x + Fonts.serifWidth(name + " {") + 6, y + 18, 70, 12, (mx, b) -> binding = m.key());
+        Fonts.drawMonoSmall(context, Fonts.fitMono("/** " + Fonts.tr("desc." + m.key()) + " */", w, true), x, y + 36,
+                MUTED2);
         boolean favorite = DragonConfig.get().favorites.contains(m.key());
-        Ui.icon(context, Ui.STAR, x + w - 36, y + 6, 11, 1.9f, favorite ? 0xFFFFC043 : 0xA0FFFFFF);
-        Ui.icon(context, Ui.CROSS, x + w - 18, y + 7, 9, 2.4f, 0xFFFFFFFF);
-        hit(x + w - 38, y + 2, 16, 19, (mx, b) -> {
+        int starX = x + w - 14;
+        Ui.icon(context, Ui.STAR, starX, y + 33, 11, 1.4f, favorite ? 0xFFFFC043 : MUTED2);
+        hit(starX - 2, y + 31, 15, 15, (mx, b) -> {
             List<String> favorites = DragonConfig.get().favorites;
             if (!favorites.remove(m.key())) favorites.add(m.key());
         });
-        hit(x + w - 21, y + 2, 18, 19, (mx, b) -> openSettings(m.key()));
 
-        int topY = y + 26, bottom = y + h - 4;
-        panelScroll = Math.max(0, Math.min(panelScroll, Math.max(0, panelHeight - (bottom - topY))));
-        context.enableScissor(x + 1, topY, x + w - 1, bottom);
-        int row = topY - panelScroll;
+        int bodyTop = y + 52;
+        panelScroll = Math.max(0, Math.min(panelScroll, Math.max(0, panelHeight - (bottom - bodyTop))));
+        context.enableScissor(x - 2, bodyTop, x + w + 2, bottom);
+        int row = bodyTop - panelScroll;
         int start = row;
 
         if (m.key().equals("dragon") && client != null && client.player != null) {
-            Ui.round(context, x + 8, row + 1, w - 16, PREVIEW_H - 4, 7, CARD);
-            InventoryScreen.drawEntity(context, x + 8, row + 1, x + w - 8, row + PREVIEW_H - 3, 34, 0.0625f,
+            Ui.round(context, x, row, w, PREVIEW_H - 4, 9, PANEL);
+            InventoryScreen.drawEntity(context, x, row, x + w, row + PREVIEW_H - 6, 34, 0.0625f,
                     mouseX, mouseY, client.player);
-            row += PREVIEW_H;
+            row += PREVIEW_H + 2;
         }
 
-        // клавиша функции
-        Fonts.drawBold(context, Fonts.tr("bind"), x + 9, row + 7, TEXT);
-        String bound = bindName(m.key());
-        String shown = bound.isEmpty() ? "-" : bound;
-        int bw = Math.max(56, Fonts.width(shown) + 14);
-        box(context, x + w - bw - 9, row + 3, bw, 16, 6, CARD, m.key().equals(binding) ? accent : BORDER);
-        Fonts.draw(context, shown, x + w - 9 - bw + (bw - Fonts.width(shown)) / 2, row + 7, TEXT);
-        hitIn(topY, bottom, x + w - bw - 9, row + 3, bw, 16, (mx, b) -> binding = m.key());
-        row += 22;
-
+        List<Modules.Option> flags = new ArrayList<>(), modes = new ArrayList<>(), values = new ArrayList<>();
         for (Modules.Option o : m.options()) {
-            String name = Fonts.tr("option." + o.key());
-            if (o.slider() != null) {
-                Modules.Slider s = o.slider();
-                String value = String.valueOf(s.get().getAsInt());
-                Fonts.drawBold(context, name, x + 9, row + 3, TEXT);
-                Fonts.drawBold(context, value, x + w - 9 - Fonts.boldWidth(value), row + 3, light(accent));
-                int bx = x + 9, length = w - 18;
-                float part = (s.get().getAsInt() - s.min()) / (float) (s.max() - s.min());
-                Ui.round(context, bx, row + 17, length, 4, 2, BORDER);
-                int filled = Math.max(5, Math.round(length * part));
-                Ui.gradient(context, bx, row + 17, filled, 4, 2, light(accent), accent);
-                Ui.circle(context, bx + filled, row + 19, 4, 0xFFFFFFFF);
-                hitIn(topY, bottom, bx - 3, row + 12, length + 6, 14, (mx, b) -> {
-                    dragging = s;
-                    draggingX = bx;
-                    draggingW = length;
-                    drag(mx);
-                });
-                row += 28;
-                continue;
-            }
-            Fonts.drawBold(context, Fonts.fit(name, w / 2, true), x + 9, row + 6, TEXT);
-            if (o.on() != null) {
-                float at = smooth("opt." + m.key() + o.key(), o.on().getAsBoolean());
-                int tx = x + w - 34;
-                Ui.round(context, tx, row + 3, 25, 13, 6, BORDER);
-                if (at > 0.01f) {
-                    Ui.gradient(context, tx, row + 3, 25, 13, 6,
-                            DragonMesh.mix(BORDER, accent, at), DragonMesh.mix(BORDER, light(accent), at));
-                }
-                Ui.circle(context, tx + 6 + Math.round(12 * at), row + 9, 5, 0xFFFFFFFF);
-                hitIn(topY, bottom, x, row, w, 20, (mx, b) -> o.click().run());
-            } else if (o.choices() != null) {
-                List<String> labels = o.choices().labels().get();
-                String value = labels.get(o.choices().current().getAsInt());
-                int vw = Fonts.boldWidth(value) + 26;
-                int vx = x + w - vw - 9, vy = row + 2;
-                Ui.gradient(context, vx, vy, vw, 16, 8, light(accent), accent);
-                Fonts.drawBold(context, value, vx + 8, vy + 4, 0xFFFFFFFF);
-                Ui.icon(context, Ui.DOWN, vx + vw - 14, vy + 4, 8, 2.6f, 0xFFFFFFFF);
-                hitIn(topY, bottom, vx, vy, vw, 16, (mx, b) -> {
-                    dropdown = o;
-                    dropW = Math.max(vw, 80);
-                    dropX = vx + vw - dropW;
-                    dropY = Math.min(vy + 18, height - labels.size() * 15 - 8);
-                });
-            } else {
-                String value = o.value().get();
-                int vw = Fonts.width(value) + 16;
-                box(context, x + w - vw - 9, row + 2, vw, 16, 6, CARD, BORDER);
-                Fonts.draw(context, value, x + w - vw - 1, row + 6, TEXT);
-                hitIn(topY, bottom, x + w - vw - 9, row + 2, vw, 16, (mx, b) -> {
-                    o.click().run();
-                    DragonConfig.save();
-                });
-            }
-            row += 21;
+            if (o.slider() != null) values.add(o);
+            else if (o.choices() != null) modes.add(o);
+            else flags.add(o);
         }
-
         TextInput field = fields.get(m.key());
-        if (field != null) {
-            box(context, x + 8, row + 3, w - 16, 18, 7, CARD, field.focused ? accent : BORDER);
-            field.draw(context, x + 14, row + 8, w - 28);
-            hitIn(topY, bottom, x + 8, row + 3, w - 16, 18, (mx, b) -> field.focused = true);
-            row += 24;
+        int inner = w - 20;
+
+        if (!modes.isEmpty()) {
+            String id = m.key() + ".modes";
+            int body = COLLAPSED.contains(id) ? 0 : modes.size() * 24 + 6;
+            int h = section(context, id, Fonts.tr("section.modes"), modes.size(), Ui.TARGET_ICON, x, w, row, accent,
+                    bodyTop, bottom, body);
+            if (!COLLAPSED.contains(id)) {
+                int ry = row + 28;
+                for (Modules.Option o : modes) {
+                    ry = modeRow(context, o, x, w, ry, accent, bodyTop, bottom);
+                }
+            }
+            row += h + 6;
+        }
+        if (!flags.isEmpty() || field != null) {
+            String id = m.key() + ".options";
+            // галочки раскладываются по строкам, как на референсе
+            List<int[]> places = new ArrayList<>();
+            int cursor = 0, line = 0;
+            for (Modules.Option o : flags) {
+                int cw = Fonts.monoSmallWidth(Fonts.tr("option." + o.key())) + (o.on() != null ? 18 : 18
+                        + Fonts.monoSmallWidth(o.value().get()) + 8);
+                if (cursor > 0 && cursor + cw > inner) {
+                    cursor = 0;
+                    line++;
+                }
+                places.add(new int[] {cursor, line, cw});
+                cursor += cw + 6;
+            }
+            int lines = flags.isEmpty() ? 0 : line + 1;
+            int body = COLLAPSED.contains(id) ? 0 : lines * 22 + (field != null ? 26 : 0) + 6;
+            int h = section(context, id, Fonts.tr("section.options"), flags.size() + (field != null ? 1 : 0),
+                    Ui.GEAR, x, w, row, accent, bodyTop, bottom, body);
+            if (!COLLAPSED.contains(id)) {
+                int ry = row + 28;
+                for (int i = 0; i < flags.size(); i++) {
+                    chip(context, flags.get(i), x + 10 + places.get(i)[0], ry + places.get(i)[1] * 22,
+                            places.get(i)[2], accent, bodyTop, bottom);
+                }
+                ry += lines * 22;
+                if (field != null) {
+                    box(context, x + 10, ry, w - 20, 18, 7, ROW, field.focused ? accent : LINE);
+                    field.draw(context, x + 16, ry + 5, w - 32);
+                    hitIn(bodyTop, bottom, x + 10, ry, w - 20, 18, (mx, b) -> field.focused = true);
+                }
+            }
+            row += h + 6;
+        }
+        if (!values.isEmpty()) {
+            String id = m.key() + ".values";
+            int body = COLLAPSED.contains(id) ? 0 : values.size() * 24 + 6;
+            int h = section(context, id, Fonts.tr("section.values"), values.size(), Ui.SCREEN, x, w, row, accent,
+                    bodyTop, bottom, body);
+            if (!COLLAPSED.contains(id)) {
+                int ry = row + 28;
+                for (Modules.Option o : values) {
+                    sliderRow(context, o, x, w, ry, accent, bodyTop, bottom);
+                    ry += 24;
+                }
+            }
+            row += h + 6;
         }
         context.disableScissor();
         panelHeight = row - start;
+    }
+
+    /** Строка «название ... значение v» для выбора из списка. */
+    private int modeRow(DrawContext context, Modules.Option o, int x, int w, int row, int accent, int topY, int bottom) {
+        List<String> labels = o.choices().labels().get();
+        String value = labels.get(o.choices().current().getAsInt());
+        Fonts.drawMonoSmall(context, Fonts.tr("option." + o.key()), x + 12, row + 7, MUTED);
+        int vw = Fonts.monoWidth(value) + 26;
+        int vx = x + w - vw - 10;
+        box(context, vx, row, vw, 19, 7, ROW, LINE);
+        Fonts.drawMono(context, value, vx + 8, row + 5, TEXT);
+        Ui.icon(context, Ui.DOWN, vx + vw - 15, row + 5, 8, 1.8f, MUTED);
+        hitIn(topY, bottom, vx, row, vw, 19, (mx, b) -> {
+            dropdown = o;
+            dropW = Math.max(vw, 96);
+            dropX = vx + vw - dropW;
+            dropY = Math.min(row + 21, height - labels.size() * 15 - 8);
+        });
+        return row + 24;
+    }
+
+    /** Галочка-кнопка или маленькая кнопка со значением. */
+    private void chip(DrawContext context, Modules.Option o, int x, int y, int w, int accent, int topY, int bottom) {
+        String name = Fonts.tr("option." + o.key());
+        if (o.on() != null) {
+            float at = smooth("opt." + o.key() + x, o.on().getAsBoolean());
+            box(context, x, y, w, 18, 7, DragonMesh.mix(ROW, accent, 0.3f * at),
+                    DragonMesh.mix(LINE, accent, at));
+            Ui.circle(context, x + 8, y + 9, 2.5f, DragonMesh.mix(0xFF2C3940, light(accent), at));
+            Fonts.drawMonoSmall(context, name, x + 15, y + 6, DragonMesh.mix(MUTED, TEXT, at));
+            hitIn(topY, bottom, x, y, w, 18, (mx, b) -> o.click().run());
+        } else {
+            String value = o.value().get();
+            box(context, x, y, w, 18, 7, ROW, LINE);
+            Fonts.drawMonoSmall(context, name, x + 8, y + 6, MUTED);
+            Fonts.drawMonoSmall(context, value, x + w - 8 - Fonts.monoSmallWidth(value), y + 6, TEXT);
+            hitIn(topY, bottom, x, y, w, 18, (mx, b) -> {
+                o.click().run();
+                DragonConfig.save();
+            });
+        }
+    }
+
+    /** Строка с ползунком: название, значение и полоса. */
+    private void sliderRow(DrawContext context, Modules.Option o, int x, int w, int row, int accent, int topY,
+                           int bottom) {
+        Modules.Slider s = o.slider();
+        String value = String.valueOf(s.get().getAsInt());
+        Fonts.drawMonoSmall(context, Fonts.fitMono(Fonts.tr("option." + o.key()), w / 2 - 20, true), x + 12, row + 11,
+                MUTED);
+        int trackX = x + w / 2 + 6, length = w / 2 - 20 - Fonts.monoSmallWidth("000") - 8;
+        float part = (s.get().getAsInt() - s.min()) / (float) (s.max() - s.min());
+        Ui.round(context, trackX, row + 12, length, 3, 1, 0xFF26323A);
+        int filled = Math.max(4, Math.round(length * part));
+        Ui.gradient(context, trackX, row + 12, filled, 3, 1, light(accent), accent);
+        Ui.circle(context, trackX + filled, row + 13, 4, 0xFFFFFFFF);
+        Fonts.drawMonoSmall(context, value, x + w - 10 - Fonts.monoSmallWidth(value), row + 11, light(accent));
+        hitIn(topY, bottom, trackX - 4, row + 6, length + 8, 15, (mx, b) -> {
+            dragging = s;
+            draggingX = trackX;
+            draggingW = length;
+            drag(mx);
+        });
     }
 
     private void dropdown(DrawContext context, int mouseX, int mouseY, int accent) {
         List<String> labels = dropdown.choices().labels().get();
         hits.clear(); // пока список открыт, нажимается только он
         Modules.Option o = dropdown;
-        box(context, dropX, dropY, dropW, labels.size() * 15 + 6, 7, 0xFF121727, accent);
+        box(context, dropX, dropY, dropW, labels.size() * 15 + 6, 7, 0xFF0E161A, accent);
         for (int i = 0; i < labels.size(); i++) {
             int iy = dropY + 3 + i * 15, index = i;
             boolean current = o.choices().current().getAsInt() == i;
             boolean hover = mouseX >= dropX && mouseX < dropX + dropW && mouseY >= iy && mouseY < iy + 15;
-            if (current) Ui.gradient(context, dropX + 3, iy, dropW - 6, 14, 5, light(accent), accent);
+            if (current) Ui.round(context, dropX + 3, iy, dropW - 6, 14, 5, DragonMesh.mix(0xFF0E161A, accent, 0.5f));
             else if (hover) Ui.round(context, dropX + 3, iy, dropW - 6, 14, 5, 0x14FFFFFF);
-            Fonts.draw(context, labels.get(i), dropX + 9, iy + 3, TEXT);
+            Fonts.drawMono(context, labels.get(i), dropX + 9, iy + 3, TEXT);
             hit(dropX, iy, dropW, 15, (mx, b) -> {
                 o.choices().pick().accept(index);
                 dropdown = null;
@@ -514,7 +646,7 @@ public class DragonScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         dropdown = null;
-        if (!closed && mouseX >= contentX() + contentW() / 2) {
+        if (mouseX >= setX() && !(page == CONFIGS || page == THEMES)) {
             panelScroll = Math.max(0, panelScroll - (int) (vertical * 20));
         } else {
             scroll = Math.max(0, scroll - (int) (vertical * 20));
