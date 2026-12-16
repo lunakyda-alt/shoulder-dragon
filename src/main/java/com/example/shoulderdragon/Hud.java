@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
@@ -30,7 +32,7 @@ import java.util.Locale;
 
 /** Элементы экрана. Каждый можно включить отдельно и перетащить мышкой. */
 public final class Hud {
-    private static final int BACK = 0xE20B0E17;
+    private static final int BACK = 0xDC17181D;
     private static final int TEXT = 0xFFF1E9EC;
     private static final int DIM = 0xFFAB969D;
 
@@ -154,7 +156,7 @@ public final class Hud {
             case TARGET -> target(context, element, preview);
             case COOLDOWNS -> cooldowns(context, element, preview);
             case INVENTORY -> inventory(context, element);
-            case KEYS -> keys(context, element);
+            case KEYS -> keys(context, element, preview);
             case STATS -> stats(context, element);
             case NOTICES -> notices(context, element, preview);
         };
@@ -190,8 +192,8 @@ public final class Hud {
     }
 
     private static void panel(DrawContext context, int x, int y, int w, int h) {
-        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 8, fade(0x18FFFFFF));
-        Ui.round(context, x, y, w, h, 6, fade(BACK));
+        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 11, fade(0x1CFFFFFF));
+        Ui.round(context, x, y, w, h, 10, fade(BACK));
     }
 
     private static int ping(MinecraftClient client) {
@@ -330,29 +332,27 @@ public final class Hud {
 
     private static Bounds potions(DrawContext context, Element element, boolean preview) {
         MinecraftClient client = MinecraftClient.getInstance();
-        List<String[]> rows = new ArrayList<>();
+        List<Row> rows = new ArrayList<>();
+        List<Object> seen = new ArrayList<>();
         for (StatusEffectInstance effect : client.player.getStatusEffects()) {
             if (!effect.shouldShowIcon()) continue;
-            String name = effect.getEffectType().value().getName().getString();
-            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
+            Object type = effect.getEffectType();
+            seen.add(type);
+            int max = EFFECT_MAX.merge(type, effect.getDuration(), Math::max);
             int seconds = effect.getDuration() / 20;
             String time = effect.isInfinite() ? "∞" : String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
-            rows.add(new String[] {name, time});
+            rows.add(new Row(InGameHud.getEffectTexture(effect.getEffectType()),
+                    effect.getEffectType().value().getName().getString(),
+                    effect.getAmplifier() > 0 ? roman(effect.getAmplifier() + 1) : "", time,
+                    effect.isInfinite() ? 1f : effect.getDuration() / (float) Math.max(1, max), false));
         }
+        EFFECT_MAX.keySet().retainAll(seen);
         if (rows.isEmpty()) {
             if (!preview) return null;
-            rows.add(new String[] {Fonts.tr("module.potions"), "0:30"});
+            rows.add(new Row(Ui.SPARKLE, Fonts.tr("hud.example.potion"), "", "0:09", 0.6f, false));
         }
-        int w = 90;
-        for (String[] row : rows) w = Math.max(w, Fonts.width(row[0]) + Fonts.width(row[1]) + 26);
-        int h = rows.size() * 12 + 8;
-        Bounds b = place(context, element, w, h);
-        panel(context, b.x, b.y, w, h);
-        for (int i = 0; i < rows.size(); i++) {
-            Fonts.draw(context, rows.get(i)[0], b.x + 8, b.y + 5 + i * 12, TEXT);
-            Fonts.draw(context, rows.get(i)[1], b.x + w - 8 - Fonts.width(rows.get(i)[1]), b.y + 5 + i * 12, DIM);
-        }
-        return b;
+        return window(context, element, Ui.POTION, Fonts.tr("module.potions"), rows, Fonts.tr("hud.effect"),
+                Fonts.tr("hud.duration"), 150);
     }
 
     /** Значок предмета в уменьшенном размере. */
@@ -494,71 +494,136 @@ public final class Hud {
     }
 
     /** Заголовок панели: значок, название и черта под ними. */
+    // ---------- окна в одном стиле: значок и название сверху, строки со значениями, подписи снизу ----------
+
+    /** Одна строка окна. icon: float[] (линии), ItemStack или Identifier (картинка эффекта). */
+    private record Row(Object icon, String name, String tag, String value, float ring, boolean key) {}
+
     private static void header(DrawContext context, Bounds b, float[] icon, String title) {
         panel(context, b.x, b.y, b.w, b.h);
-        Ui.icon(context, icon, b.x + 6, b.y + 4, 10, 1.5f, DragonConfig.get().accentColor());
-        Fonts.drawBold(context, title, b.x + 20, b.y + 5, 0xFFF4F4F6);
-        context.fill(b.x + 5, b.y + 17, b.x + b.w - 5, b.y + 18, 0x14FFFFFF);
+        Ui.icon(context, icon, b.x + 9, b.y + 6, 11, 1.4f, fade(TEXT));
+        Fonts.drawBold(context, title, b.x + 25, b.y + 8, fade(TEXT));
+        for (int i = 0; i < 3; i++) Ui.circle(context, b.x + b.w - 20 + i * 4, b.y + 12, 1f, fade(0xFF6D7078));
     }
+
+    /** Значок строки: линии, предмет или картинка эффекта. */
+    private static void rowIcon(DrawContext context, Object icon, int x, int y, int accent) {
+        if (icon instanceof float[] lines) {
+            Ui.icon(context, lines, x, y, 14, 1.5f, fade(accent));
+        } else if (icon instanceof ItemStack stack) {
+            item(context, stack, x - 1, y - 1, 0.95f);
+        } else if (icon instanceof Identifier texture) {
+            context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, texture, x - 1, y - 1, 16, 16);
+        }
+    }
+
+    /** Окно как на референсе. footLeft и footRight: подписи столбцов внизу. */
+    private static Bounds window(DrawContext context, Element element, float[] icon, String title, List<Row> rows,
+                                 String footLeft, String footRight, int minWidth) {
+        int accent = DragonMesh.mix(DragonConfig.get().accentColor(), 0xFFFFFFFF, 0.25f);
+        int w = Math.max(minWidth, Fonts.boldWidth(title) + 60);
+        int[] pills = new int[rows.size()];
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            pills[i] = Math.max(38, Fonts.width(r.value()) + 30);
+            int nameW = Fonts.width(r.name()) + (r.tag().isEmpty() ? 0 : Fonts.smallWidth(r.tag()) + 5);
+            w = Math.max(w, 34 + nameW + 12 + pills[i] + 10);
+        }
+        int h = 24 + rows.size() * 25 + 20;
+        Bounds b = place(context, element, w, h);
+        header(context, b, icon, title);
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            int y = b.y + 25 + i * 25;
+            rowIcon(context, r.icon(), b.x + 10, y + 5, accent);
+            Fonts.draw(context, r.name(), b.x + 30, y + 8, fade(TEXT));
+            if (!r.tag().isEmpty()) {
+                Fonts.drawSmall(context, r.tag(), b.x + 30 + Fonts.width(r.name()) + 5, y + 10, fade(0xFF8B8E97));
+            }
+            int px = b.x + w - 10 - pills[i];
+            Ui.round(context, px, y + 2, pills[i], 19, 9, fade(0xFF101116));
+            Fonts.drawBold(context, r.value(), px + 9, y + 8, fade(TEXT));
+            int cx = px + pills[i] - 11, cy = y + 11;
+            if (r.key()) {
+                Ui.circle(context, cx, cy, 4f, fade(0xFF5A5C64));
+                Ui.circle(context, cx, cy, 2f, fade(TEXT));
+            } else {
+                // кольцо-таймер: оставшаяся доля светится, остальное тёмное
+                for (int k = 0; k < 12; k++) {
+                    double a = -Math.PI / 2 + k * Math.PI / 6;
+                    int color = k < Math.round(r.ring() * 12) ? accent : 0xFF3A3C44;
+                    Ui.circle(context, cx + (int) Math.round(Math.cos(a) * 4.5), cy + (int) Math.round(Math.sin(a) * 4.5),
+                            1f, fade(color));
+                }
+            }
+        }
+        int fy = b.y + h - 13;
+        Fonts.drawSmall(context, footLeft, b.x + 10, fy, fade(0xFF6D7078));
+        Fonts.drawSmall(context, footRight, b.x + w - 14 - Fonts.smallWidth(footRight), fy, fade(0xFF6D7078));
+        // уголок для растягивания, как на референсе
+        context.fill(b.x + w - 7, b.y + h - 4, b.x + w - 4, b.y + h - 3, fade(0xFF6D7078));
+        context.fill(b.x + w - 4, b.y + h - 7, b.x + w - 3, b.y + h - 3, fade(0xFF6D7078));
+        return b;
+    }
+
+    private static String roman(int n) {
+        String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
+    }
+
+    /** Самое большое время каждого эффекта, чтобы кольцо шло от полного к пустому. */
+    private static final Map<Object, Integer> EFFECT_MAX = new HashMap<>();
 
     private static Bounds inventory(DrawContext context, Element element) {
         var items = MinecraftClient.getInstance().player.getInventory();
-        Bounds b = place(context, element, 9 * 15 + 9, 3 * 15 + 24);
+        Bounds b = place(context, element, 9 * 16 + 14, 3 * 16 + 30);
         header(context, b, Ui.SPARKLE, Fonts.tr("module.inventory"));
         for (int i = 0; i < 27; i++) {
-            int x = b.x + 5 + (i % 9) * 15, y = b.y + 21 + (i / 9) * 15;
-            Ui.round(context, x, y, 13, 13, 3, 0x14FFFFFF);
+            int x = b.x + 7 + (i % 9) * 16, y = b.y + 26 + (i / 9) * 16;
+            Ui.round(context, x, y, 14, 14, 4, fade(0xFF101116));
             ItemStack stack = items.getStack(9 + i);
             if (stack.isEmpty()) continue;
-            item(context, stack, x + 1, y + 1, 0.7f);
+            item(context, stack, x + 1, y + 1, 0.75f);
             if (stack.getCount() > 1) {
                 String count = String.valueOf(stack.getCount());
-                Fonts.drawBold(context, count, x + 14 - Fonts.boldWidth(count), y + 6, 0xFFFFFFFF);
+                Fonts.drawSmall(context, count, x + 14 - Fonts.smallWidth(count), y + 7, 0xFFFFFFFF);
             }
         }
         return b;
     }
 
-    private static Bounds keys(DrawContext context, Element element) {
-        String[] names = {"key.shoulderdragon.menu", "key.shoulderdragon.happy"};
-        List<String[]> rows = new ArrayList<>();
-        int w = 100;
-        for (var binding : MinecraftClient.getInstance().options.allKeys) {
-            for (String name : names) {
-                if (!binding.getId().equals(name)) continue;
-                String label = Text.translatable(name).getString();
-                String key = binding.getBoundKeyLocalizedText().getString();
-                rows.add(new String[] {label, key});
-                w = Math.max(w, Fonts.width(label) + Fonts.width(key) + 30);
+    private static Bounds keys(DrawContext context, Element element, boolean preview) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        List<Row> rows = new ArrayList<>();
+        // функции, которым ты назначил клавишу
+        for (Map.Entry<String, Integer> bind : DragonConfig.get().binds.entrySet()) {
+            if (rows.size() >= 7) break;
+            String key = InputUtil.Type.KEYSYM.createFromCode(bind.getValue()).getLocalizedText().getString();
+            rows.add(new Row(Ui.DOTS, Fonts.tr("module." + bind.getKey()), Fonts.tr("hud.toggle"), key, 0f, true));
+        }
+        // клавиши самого мода
+        String[][] own = {{"key.shoulderdragon.menu", "hud.open"}, {"key.shoulderdragon.happy", "hud.hold"}};
+        for (var binding : client.options.allKeys) {
+            for (String[] pair : own) {
+                if (!binding.getId().equals(pair[0])) continue;
+                rows.add(new Row(Ui.DOTS, Text.translatable(pair[0]).getString(), Fonts.tr(pair[1]),
+                        binding.getBoundKeyLocalizedText().getString(), 0f, true));
             }
         }
-        Bounds b = place(context, element, w, 21 + rows.size() * 13);
-        header(context, b, Ui.GEAR, Fonts.tr("module.keys"));
-        for (int i = 0; i < rows.size(); i++) {
-            int y = b.y + 21 + i * 13;
-            Fonts.draw(context, rows.get(i)[0], b.x + 7, y, TEXT);
-            Fonts.drawBold(context, rows.get(i)[1], b.x + w - 7 - Fonts.boldWidth(rows.get(i)[1]), y,
-                    DragonConfig.get().accentColor());
-        }
-        return b;
+        return window(context, element, Ui.DOTS, Fonts.tr("module.keys"), rows, Fonts.tr("hud.module"),
+                Fonts.tr("hud.key"), 150);
     }
 
     private static final long STARTED = System.currentTimeMillis();
 
     private static Bounds stats(DrawContext context, Element element) {
         long seconds = (System.currentTimeMillis() - STARTED) / 1000;
-        String[][] rows = {
-                {Fonts.tr("stats.time"), String.format(Locale.ROOT, "%d:%02d:%02d",
-                        seconds / 3600, seconds / 60 % 60, seconds % 60)},
-                {Fonts.tr("stats.kills"), String.valueOf(KillEffects.kills())}};
-        Bounds b = place(context, element, 108, 21 + rows.length * 13);
-        header(context, b, Ui.STAR, Fonts.tr("module.stats"));
-        for (int i = 0; i < rows.length; i++) {
-            int y = b.y + 21 + i * 13;
-            Fonts.draw(context, rows[i][0], b.x + 7, y, DIM);
-            Fonts.drawBold(context, rows[i][1], b.x + b.w - 7 - Fonts.boldWidth(rows[i][1]), y, TEXT);
-        }
-        return b;
+        List<Row> rows = List.of(
+                new Row(Ui.CLOCK, Fonts.tr("stats.time"), "", String.format(Locale.ROOT, "%d:%02d:%02d",
+                        seconds / 3600, seconds / 60 % 60, seconds % 60), 0f, true),
+                new Row(Ui.TARGET_ICON, Fonts.tr("stats.kills"), "", String.valueOf(KillEffects.kills()), 0f, true));
+        return window(context, element, Ui.STAR, Fonts.tr("module.stats"), rows, Fonts.tr("hud.stat"),
+                Fonts.tr("hud.value"), 140);
     }
 
     private static Bounds notices(DrawContext context, Element element, boolean preview) {
@@ -609,7 +674,7 @@ public final class Hud {
         COOLDOWNS.keySet().retainAll(active.keySet());
         if (active.isEmpty() && !preview) return null;
 
-        List<Object[]> rows = new ArrayList<>();
+        List<Row> rows = new ArrayList<>();
         float now = client.player.age + client.getRenderTickCounter().getTickProgress(false);
         for (Map.Entry<Item, ItemStack> entry : active.entrySet()) {
             ItemStack stack = entry.getValue();
@@ -624,28 +689,16 @@ public final class Hud {
                 seen[0] = progress;
                 seen[1] = now;
             }
-            String left = seen[2] > 0 ? String.format(Locale.ROOT, "%.1f s", progress / seen[2] / 20f) : "...";
-            rows.add(new Object[] {stack, stack.getName().getString(), left, progress});
+            float left = seen[2] > 0 ? progress / seen[2] / 20f : -1f;
+            String text = left < 0 ? "..." : left >= 10 ? Math.round(left) + "s"
+                    : String.format(Locale.ROOT, "%.1fs", left);
+            rows.add(new Row(stack, stack.getName().getString(), "", text, progress, false));
         }
-
-        int w = 112;
-        for (Object[] row : rows) w = Math.max(w, Fonts.width((String) row[1]) + 70);
-        int h = Math.max(1, rows.size()) * 19 + 6;
-        Bounds b = place(context, element, w, h);
-        panel(context, b.x, b.y, w, h);
-        if (rows.isEmpty()) Fonts.draw(context, Fonts.tr("module.cooldowns"), b.x + 8, b.y + 9, DIM);
-        int accent = DragonConfig.get().accentColor();
-        for (int i = 0; i < rows.size(); i++) {
-            Object[] row = rows.get(i);
-            int y = b.y + 4 + i * 19;
-            item(context, (ItemStack) row[0], b.x + 5, y + 1, 0.9f);
-            Fonts.draw(context, (String) row[1], b.x + 24, y + 2, TEXT);
-            String left = (String) row[2];
-            Fonts.drawBold(context, left, b.x + w - 8 - Fonts.boldWidth(left), y + 2, accent);
-            Ui.round(context, b.x + 24, y + 14, w - 32, 2, 1, 0x40FFFFFF);
-            Ui.round(context, b.x + 24, y + 14, Math.max(1, Math.round((w - 32) * (float) row[3])), 2, 1, accent);
+        if (rows.isEmpty()) {
+            rows.add(new Row(Ui.CLOCK, Fonts.tr("hud.example.cooldown"), "", "9s", 0.7f, false));
         }
-        return b;
+        return window(context, element, Ui.CLOCK, Fonts.tr("module.cooldowns"), rows, Fonts.tr("hud.item"),
+                Fonts.tr("hud.time"), 150);
     }
 
     /** Иней по краям и лёгкий оттенок экрана. */

@@ -210,7 +210,7 @@ public class DragonScreen extends Screen {
         Ui.gradient(context, x + 12, y + 12, 24, 24, 8, light(accent), accent);
         Ui.icon(context, Ui.WING, x + 15, y + 15, 18, 1.4f, 0xFFFFFFFF);
         Fonts.drawSerif(context, "Dragon", x + 42, y + 12, TEXT);
-        Fonts.drawMonoSmall(context, "v4.8.0", x + 42, y + 29, MUTED2);
+        Fonts.drawMonoSmall(context, "v4.9.1", x + 42, y + 29, MUTED2);
 
         int step = h < 320 ? 18 : 21;
         int row = y + 46;

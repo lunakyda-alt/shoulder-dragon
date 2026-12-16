@@ -158,6 +158,13 @@ public final class Ui {
             2.5f, 13, 2.5f, 9.5f};
     public static final float[] RUN = {2, 8, 13.5f, 8, 9, 3.5f, 13.5f, 8, 9, 12.5f, 13.5f, 8};
 
+    public static final float[] DOTS = {3, 3, 6, 6, 13, 3, 10, 6, 3, 13, 6, 10, 13, 13, 10, 10};
+    public static final float[] CLOCK = {5.5f, 2, 10.5f, 2, 10.5f, 2, 14, 5.5f, 14, 5.5f, 14, 10.5f, 14, 10.5f,
+            10.5f, 14, 10.5f, 14, 5.5f, 14, 5.5f, 14, 2, 10.5f, 2, 10.5f, 2, 5.5f, 2, 5.5f, 5.5f, 2,
+            8, 8, 8, 4.5f, 8, 8, 10.5f, 9.5f};
+    public static final float[] POTION = {6.5f, 2, 9.5f, 2, 9.5f, 2, 9.5f, 6.5f, 9.5f, 6.5f, 13, 13, 13, 13, 3, 13,
+            3, 13, 6.5f, 6.5f, 6.5f, 6.5f, 6.5f, 2, 5, 9.5f, 11, 9.5f};
+
     public static final float[] WING = {2, 13, 4, 6, 4, 6, 9, 3, 9, 3, 15, 2, 15, 2, 13, 8, 13, 8, 11, 7,
             11, 7, 9, 11, 9, 11, 7, 10, 7, 10, 2, 13, 4, 6, 7, 10, 9, 3, 11, 7};
     public static final float[] SPARKLE = {8, 1, 9.6f, 6.4f, 9.6f, 6.4f, 15, 8, 15, 8, 9.6f, 9.6f, 9.6f, 9.6f, 8, 15,

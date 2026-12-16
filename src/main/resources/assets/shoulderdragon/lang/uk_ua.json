@@ -89,7 +89,7 @@
   "screen.shoulderdragon.module.arraylist": "Список функцій",
   "screen.shoulderdragon.module.keystrokes": "Клавіші",
   "screen.shoulderdragon.module.armor": "Броня",
-  "screen.shoulderdragon.module.potions": "Ефекти зілля",
+  "screen.shoulderdragon.module.potions": "Ефекти",
   "screen.shoulderdragon.module.targethud": "Target HUD",
   "screen.shoulderdragon.module.edithud": "Перемістити HUD",
   "screen.shoulderdragon.option.espmode": "Вигляд мітки",
@@ -308,5 +308,18 @@
   "screen.shoulderdragon.option.nrwall": "Картинка «у стіні»",
   "screen.shoulderdragon.option.nrhurt": "Тряска при ударі",
   "screen.shoulderdragon.option.nrexplosion": "Вибухи (частинки)",
-  "screen.shoulderdragon.option.nrsmoke": "Дим"
+  "screen.shoulderdragon.option.nrsmoke": "Дим",
+  "screen.shoulderdragon.hud.module": "Функція",
+  "screen.shoulderdragon.hud.key": "Клавіша",
+  "screen.shoulderdragon.hud.item": "Предмет",
+  "screen.shoulderdragon.hud.time": "Час",
+  "screen.shoulderdragon.hud.effect": "Ефект",
+  "screen.shoulderdragon.hud.duration": "Тривалість",
+  "screen.shoulderdragon.hud.toggle": "Вкл/викл",
+  "screen.shoulderdragon.hud.open": "Меню",
+  "screen.shoulderdragon.hud.hold": "Затиснути",
+  "screen.shoulderdragon.hud.stat": "Показник",
+  "screen.shoulderdragon.hud.value": "Значення",
+  "screen.shoulderdragon.hud.example.potion": "Приклад ефекту",
+  "screen.shoulderdragon.hud.example.cooldown": "Приклад кулдауну"
 }

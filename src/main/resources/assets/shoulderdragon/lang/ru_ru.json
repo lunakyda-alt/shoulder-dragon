@@ -89,7 +89,7 @@
   "screen.shoulderdragon.module.arraylist": "Список функций",
   "screen.shoulderdragon.module.keystrokes": "Клавиши",
   "screen.shoulderdragon.module.armor": "Броня",
-  "screen.shoulderdragon.module.potions": "Эффекты зелий",
+  "screen.shoulderdragon.module.potions": "Эффекты",
   "screen.shoulderdragon.module.targethud": "Target HUD",
   "screen.shoulderdragon.module.edithud": "Переместить HUD",
   "screen.shoulderdragon.option.espmode": "Вид метки",
@@ -308,5 +308,18 @@
   "screen.shoulderdragon.option.nrwall": "Картинка «в стене»",
   "screen.shoulderdragon.option.nrhurt": "Тряска при ударе",
   "screen.shoulderdragon.option.nrexplosion": "Взрывы (частицы)",
-  "screen.shoulderdragon.option.nrsmoke": "Дым"
+  "screen.shoulderdragon.option.nrsmoke": "Дым",
+  "screen.shoulderdragon.hud.module": "Функция",
+  "screen.shoulderdragon.hud.key": "Клавиша",
+  "screen.shoulderdragon.hud.item": "Предмет",
+  "screen.shoulderdragon.hud.time": "Время",
+  "screen.shoulderdragon.hud.effect": "Эффект",
+  "screen.shoulderdragon.hud.duration": "Длительность",
+  "screen.shoulderdragon.hud.toggle": "Вкл/выкл",
+  "screen.shoulderdragon.hud.open": "Меню",
+  "screen.shoulderdragon.hud.hold": "Зажать",
+  "screen.shoulderdragon.hud.stat": "Показатель",
+  "screen.shoulderdragon.hud.value": "Значение",
+  "screen.shoulderdragon.hud.example.potion": "Пример эффекта",
+  "screen.shoulderdragon.hud.example.cooldown": "Пример кулдауна"
 }

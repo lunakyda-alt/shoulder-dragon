@@ -308,5 +308,18 @@
   "screen.shoulderdragon.option.nrwall": "In-wall overlay",
   "screen.shoulderdragon.option.nrhurt": "Hurt shake",
   "screen.shoulderdragon.option.nrexplosion": "Explosions",
-  "screen.shoulderdragon.option.nrsmoke": "Smoke"
+  "screen.shoulderdragon.option.nrsmoke": "Smoke",
+  "screen.shoulderdragon.hud.module": "Module",
+  "screen.shoulderdragon.hud.key": "Key",
+  "screen.shoulderdragon.hud.item": "Item",
+  "screen.shoulderdragon.hud.time": "Time",
+  "screen.shoulderdragon.hud.effect": "Effect",
+  "screen.shoulderdragon.hud.duration": "Duration",
+  "screen.shoulderdragon.hud.toggle": "Toggle",
+  "screen.shoulderdragon.hud.open": "Open",
+  "screen.shoulderdragon.hud.hold": "Hold",
+  "screen.shoulderdragon.hud.stat": "Stat",
+  "screen.shoulderdragon.hud.value": "Value",
+  "screen.shoulderdragon.hud.example.potion": "Example Potion",
+  "screen.shoulderdragon.hud.example.cooldown": "Example Cooldown"
 }
