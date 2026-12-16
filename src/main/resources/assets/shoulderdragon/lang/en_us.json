@@ -251,8 +251,8 @@
   "screen.shoulderdragon.hud.keys": "Mod keys",
   "screen.shoulderdragon.hud.stats": "Stats",
   "screen.shoulderdragon.hud.notices": "Notices",
-  "screen.shoulderdragon.hud.option.scale": "Scale, %%",
-  "screen.shoulderdragon.hud.option.opacity": "Background, %%",
+  "screen.shoulderdragon.hud.option.scale": "Scale",
+  "screen.shoulderdragon.hud.option.opacity": "Opacity",
   "screen.shoulderdragon.hud.option.head": "Head",
   "screen.shoulderdragon.hud.option.armor": "Armor",
   "screen.shoulderdragon.hud.option.hands": "Held items",
@@ -321,5 +321,11 @@
   "screen.shoulderdragon.hud.stat": "Stat",
   "screen.shoulderdragon.hud.value": "Value",
   "screen.shoulderdragon.hud.example.potion": "Example Potion",
-  "screen.shoulderdragon.hud.example.cooldown": "Example Cooldown"
+  "screen.shoulderdragon.hud.example.cooldown": "Example Cooldown",
+  "screen.shoulderdragon.hud.option.background": "Background",
+  "screen.shoulderdragon.hud.option.rounding": "Rounding",
+  "screen.shoulderdragon.hud.example.bind": "Example Module",
+  "screen.shoulderdragon.module.aspectratio": "AspectRatio",
+  "screen.shoulderdragon.desc.aspectratio": "Stretches or squeezes the world view",
+  "screen.shoulderdragon.option.aspectvalue": "Ratio, 133 = 4:3"
 }

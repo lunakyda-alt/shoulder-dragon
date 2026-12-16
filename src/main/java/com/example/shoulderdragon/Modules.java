@@ -106,6 +106,8 @@ public final class Modules {
                 flag("nrhurt", () -> c.nrHurt, v -> c.nrHurt = v),
                 flag("nrexplosion", () -> c.nrExplosion, v -> c.nrExplosion = v),
                 flag("nrsmoke", () -> c.nrSmoke, v -> c.nrSmoke = v));
+        add(m, "aspectratio", SCREEN, () -> c.aspectRatio, v -> c.aspectRatio = v,
+                slider("aspectvalue", 50, 300, () -> c.aspectValue, v -> c.aspectValue = v));
         add(m, "autosprint", OTHER, () -> c.autoSprint, v -> c.autoSprint = v);
 
         add(m, "ambience", WORLD, () -> c.ambience, v -> c.ambience = v,

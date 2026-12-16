@@ -251,8 +251,8 @@
   "screen.shoulderdragon.hud.keys": "Клавиши мода",
   "screen.shoulderdragon.hud.stats": "Статистика",
   "screen.shoulderdragon.hud.notices": "Уведомления",
-  "screen.shoulderdragon.hud.option.scale": "Размер, %%",
-  "screen.shoulderdragon.hud.option.opacity": "Фон, %%",
+  "screen.shoulderdragon.hud.option.scale": "Размер",
+  "screen.shoulderdragon.hud.option.opacity": "Видимость",
   "screen.shoulderdragon.hud.option.head": "Голова",
   "screen.shoulderdragon.hud.option.armor": "Броня",
   "screen.shoulderdragon.hud.option.hands": "Предметы в руках",
@@ -321,5 +321,11 @@
   "screen.shoulderdragon.hud.stat": "Показатель",
   "screen.shoulderdragon.hud.value": "Значение",
   "screen.shoulderdragon.hud.example.potion": "Пример эффекта",
-  "screen.shoulderdragon.hud.example.cooldown": "Пример кулдауна"
+  "screen.shoulderdragon.hud.example.cooldown": "Пример кулдауна",
+  "screen.shoulderdragon.hud.option.background": "Фон",
+  "screen.shoulderdragon.hud.option.rounding": "Скругление",
+  "screen.shoulderdragon.hud.example.bind": "Пример функции",
+  "screen.shoulderdragon.module.aspectratio": "AspectRatio",
+  "screen.shoulderdragon.desc.aspectratio": "Растягивает или сужает картинку мира",
+  "screen.shoulderdragon.option.aspectvalue": "Соотношение, 133 = 4:3"
 }

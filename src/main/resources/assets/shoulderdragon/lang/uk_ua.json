@@ -251,8 +251,8 @@
   "screen.shoulderdragon.hud.keys": "Клавіші мода",
   "screen.shoulderdragon.hud.stats": "Статистика",
   "screen.shoulderdragon.hud.notices": "Сповіщення",
-  "screen.shoulderdragon.hud.option.scale": "Розмір, %%",
-  "screen.shoulderdragon.hud.option.opacity": "Фон, %%",
+  "screen.shoulderdragon.hud.option.scale": "Розмір",
+  "screen.shoulderdragon.hud.option.opacity": "Видимість",
   "screen.shoulderdragon.hud.option.head": "Голова",
   "screen.shoulderdragon.hud.option.armor": "Броня",
   "screen.shoulderdragon.hud.option.hands": "Предмети в руках",
@@ -321,5 +321,11 @@
   "screen.shoulderdragon.hud.stat": "Показник",
   "screen.shoulderdragon.hud.value": "Значення",
   "screen.shoulderdragon.hud.example.potion": "Приклад ефекту",
-  "screen.shoulderdragon.hud.example.cooldown": "Приклад кулдауну"
+  "screen.shoulderdragon.hud.example.cooldown": "Приклад кулдауну",
+  "screen.shoulderdragon.hud.option.background": "Фон",
+  "screen.shoulderdragon.hud.option.rounding": "Заокруглення",
+  "screen.shoulderdragon.hud.example.bind": "Приклад функції",
+  "screen.shoulderdragon.module.aspectratio": "AspectRatio",
+  "screen.shoulderdragon.desc.aspectratio": "Розтягує або звужує картинку світу",
+  "screen.shoulderdragon.option.aspectvalue": "Співвідношення, 133 = 4:3"
 }

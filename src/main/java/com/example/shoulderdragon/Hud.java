@@ -145,6 +145,8 @@ public final class Hud {
         DragonConfig config = DragonConfig.get();
         scale = config.hudScale.getOrDefault(element.name(), 100) / 100f;
         opacity = config.hudOpacity.getOrDefault(element.name(), 100) / 100f;
+        back = config.hudBack.getOrDefault(element.name(), 100) / 100f;
+        radius = config.hudRadius.getOrDefault(element.name(), 10);
         context.getMatrices().pushMatrix();
         Bounds b = switch (element) {
             case WATERMARK -> watermark(context, element);
@@ -165,15 +167,29 @@ public final class Hud {
                 : new Bounds(b.x, b.y, Math.round(b.w * scale), Math.round(b.h * scale));
         scale = 1f;
         opacity = 1f;
+        back = 1f;
+        radius = 10;
         return shown;
     }
 
     /** Размер и прозрачность фона той панели, что рисуется сейчас. */
     private static float scale = 1f;
     private static float opacity = 1f;
+    private static float back = 1f;
+    private static int radius = 10;
+
+    /** Во сколько раз сейчас увеличен рисуемый элемент (нужно, чтобы значки не были пиксельными). */
+    static float currentScale() {
+        return scale;
+    }
 
     private static int fade(int color) {
         return (color & 0xFFFFFF) | (Math.round((color >>> 24) * opacity) << 24);
+    }
+
+    /** Цвет фона панели: учитывает и прозрачность элемента, и отдельную прозрачность фона. */
+    private static int fadeBack(int color) {
+        return (color & 0xFFFFFF) | (Math.round((color >>> 24) * opacity * back) << 24);
     }
 
     private static Bounds place(DrawContext context, Element element, int w, int h) {
@@ -192,8 +208,8 @@ public final class Hud {
     }
 
     private static void panel(DrawContext context, int x, int y, int w, int h) {
-        Ui.round(context, x - 1, y - 1, w + 2, h + 2, 11, fade(0x1CFFFFFF));
-        Ui.round(context, x, y, w, h, 10, fade(BACK));
+        Ui.round(context, x - 1, y - 1, w + 2, h + 2, radius + 1, fade(0x1CFFFFFF));
+        Ui.round(context, x, y, w, h, radius, fadeBack(BACK));
     }
 
     private static int ping(MinecraftClient client) {
@@ -265,7 +281,7 @@ public final class Hud {
         for (String name : names) {
             int rowW = Fonts.width(name) + 14;
             int x = rightSide ? b.x + w - rowW : b.x;
-            context.fill(x, y, x + rowW, y + 13, fade(BACK));
+            context.fill(x, y, x + rowW, y + 13, fadeBack(BACK));
             int bar = rightSide ? x + rowW - 2 : x;
             context.fill(bar, y, bar + 2, y + 13, c.accentColor());
             Fonts.draw(context, name, x + 6, y + 3, TEXT);
@@ -601,14 +617,10 @@ public final class Hud {
             String key = InputUtil.Type.KEYSYM.createFromCode(bind.getValue()).getLocalizedText().getString();
             rows.add(new Row(Ui.DOTS, Fonts.tr("module." + bind.getKey()), Fonts.tr("hud.toggle"), key, 0f, true));
         }
-        // клавиши самого мода
-        String[][] own = {{"key.shoulderdragon.menu", "hud.open"}, {"key.shoulderdragon.happy", "hud.hold"}};
-        for (var binding : client.options.allKeys) {
-            for (String[] pair : own) {
-                if (!binding.getId().equals(pair[0])) continue;
-                rows.add(new Row(Ui.DOTS, Text.translatable(pair[0]).getString(), Fonts.tr(pair[1]),
-                        binding.getBoundKeyLocalizedText().getString(), 0f, true));
-            }
+        // только то, что ты сам повесил на клавиши; клавиши меню и эмоций не показываем
+        if (rows.isEmpty()) {
+            if (!preview) return null;
+            rows.add(new Row(Ui.DOTS, Fonts.tr("hud.example.bind"), Fonts.tr("hud.toggle"), "R", 0f, true));
         }
         return window(context, element, Ui.DOTS, Fonts.tr("module.keys"), rows, Fonts.tr("hud.module"),
                 Fonts.tr("hud.key"), 150);

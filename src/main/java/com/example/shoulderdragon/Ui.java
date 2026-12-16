@@ -22,8 +22,10 @@ public final class Ui {
     private static final Map<Shape, Texture> CACHE = new HashMap<>();
     private static int made;
 
-    private static int begin(DrawContext context) {
-        int scale = Math.max(1, (int) MinecraftClient.getInstance().getWindow().getScaleFactor());
+    /** Сколько настоящих пикселей экрана в одной единице GUI, с учётом увеличения панели HUD. */
+    private static float begin(DrawContext context) {
+        float scale = Math.max(1f, (float) MinecraftClient.getInstance().getWindow().getScaleFactor()
+                * Hud.currentScale());
         context.getMatrices().pushMatrix();
         context.getMatrices().scale(1f / scale, 1f / scale);
         return scale;
@@ -67,9 +69,9 @@ public final class Ui {
     }
 
     public static void round(DrawContext context, int x, int y, int w, int h, int radius, int color) {
-        int s = begin(context);
-        int px = x * s, py = y * s, pw = w * s, ph = h * s;
-        int r = Math.min(radius * s, Math.min(pw, ph) / 2);
+        float s = begin(context);
+        int px = Math.round(x * s), py = Math.round(y * s), pw = Math.round(w * s), ph = Math.round(h * s);
+        int r = Math.min(Math.round(radius * s), Math.min(pw, ph) / 2);
         if (r <= 0) {
             context.fill(px, py, px + pw, py + ph, color);
         } else {
@@ -89,9 +91,9 @@ public final class Ui {
 
     /** Скруглённый прямоугольник с переходом цвета слева направо. */
     public static void gradient(DrawContext context, int x, int y, int w, int h, int radius, int from, int to) {
-        int s = begin(context);
-        int px = x * s, py = y * s, pw = w * s, ph = h * s;
-        int r = Math.min(radius * s, Math.min(pw, ph) / 2);
+        float s = begin(context);
+        int px = Math.round(x * s), py = Math.round(y * s), pw = Math.round(w * s), ph = Math.round(h * s);
+        int r = Math.min(Math.round(radius * s), Math.min(pw, ph) / 2);
         if (r > 0) {
             Texture disc = disc(r);
             corner(context, disc, px, py, false, false, from);
@@ -113,18 +115,18 @@ public final class Ui {
     }
 
     public static void circle(DrawContext context, int cx, int cy, float radius, int color) {
-        int s = begin(context);
+        float s = begin(context);
         int r = Math.max(1, Math.round(radius * s));
         Texture disc = disc(r);
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, disc.id(), cx * s - r, cy * s - r, 0, 0,
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, disc.id(), Math.round(cx * s) - r, Math.round(cy * s) - r, 0, 0,
                 r * 2, r * 2, r * 2, r * 2, color);
         context.getMatrices().popMatrix();
     }
 
     /** Значок из отрезков в сетке 16x16. */
     public static void icon(DrawContext context, float[] lines, int x, int y, int size, float thickness, int color) {
-        int s = begin(context);
-        int box = size * s;
+        float s = begin(context);
+        int box = Math.round(size * s);
         float unit = box / 16f;
         float half = thickness * unit / 2f;
         int margin = 2;
@@ -136,7 +138,7 @@ public final class Ui {
             }
             return half + 0.5f - best;
         });
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, texture.id(), x * s - margin, y * s - margin, 0, 0,
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, texture.id(), Math.round(x * s) - margin, Math.round(y * s) - margin, 0, 0,
                 texture.size(), texture.size(), texture.size(), texture.size(), color);
         context.getMatrices().popMatrix();
     }

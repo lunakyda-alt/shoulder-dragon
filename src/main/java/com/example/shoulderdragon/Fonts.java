@@ -28,7 +28,7 @@ public final class Fonts {
 
     /** Буквы растрируются ровно под масштаб интерфейса, иначе края получаются рваными. */
     private static Style pick(Style[] styles) {
-        int scale = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
+        int scale = (int) Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor() * Hud.currentScale());
         return styles[Math.max(1, Math.min(styles.length, scale)) - 1];
     }
 
