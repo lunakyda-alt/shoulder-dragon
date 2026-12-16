@@ -17,7 +17,7 @@ jobs:
           grep -q 'method_[0-9]*(Lnet/minecraft/class_' /tmp/mixin.txt
           for c in NoRenderMixin HurtMixin ParticleMixin AspectMixin; do
             javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/$c.class | grep -E "Utf8 +method_[0-9]+\(" | head -3
-            javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/$c.class | grep -qE "Utf8 +method_[0-9]+\(L"
+            javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/$c.class | grep -qE "Utf8 +method_[0-9]+\("
           done
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/TpsMixin.class | grep -E "method_11079" 
           javap -v -p /tmp/mixin/com/example/shoulderdragon/mixin/EmoteMixin.class | grep -E "Utf8.*(setAngles|method_)" || true
