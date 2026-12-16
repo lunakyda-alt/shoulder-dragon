@@ -327,5 +327,12 @@
   "screen.shoulderdragon.hud.example.bind": "Example Module",
   "screen.shoulderdragon.module.aspectratio": "AspectRatio",
   "screen.shoulderdragon.desc.aspectratio": "Stretches or squeezes the world view",
-  "screen.shoulderdragon.option.aspectvalue": "Ratio, 133 = 4:3"
+  "screen.shoulderdragon.option.aspectvalue": "Ratio, 133 = 4:3",
+  "screen.shoulderdragon.module.viewmodel": "ViewModel",
+  "screen.shoulderdragon.desc.viewmodel": "Drag your hand with the mouse in chat, wheel resizes",
+  "screen.shoulderdragon.option.vmx": "Left / right",
+  "screen.shoulderdragon.option.vmy": "Down / up",
+  "screen.shoulderdragon.option.vmscale": "Size, %",
+  "screen.shoulderdragon.option.vmreset": "Reset",
+  "screen.shoulderdragon.viewmodel.hint": "drag the hand, wheel resizes"
 }

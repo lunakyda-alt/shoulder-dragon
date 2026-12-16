@@ -81,6 +81,7 @@ public class ShoulderDragonClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(WorldVisuals::blockOutline);
 
         Hud.register();
+        ViewModel.register();
 
         // пузырь в месте удара: только картинка, сам удар не меняется
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

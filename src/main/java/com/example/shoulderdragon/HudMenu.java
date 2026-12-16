@@ -41,6 +41,10 @@ public final class HudMenu {
         y = (int) mouseY + 4;
     }
 
+    public static boolean isOpen() {
+        return element != null;
+    }
+
     public static void close() {
         if (element != null) DragonConfig.save();
         element = null;

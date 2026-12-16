@@ -327,5 +327,12 @@
   "screen.shoulderdragon.hud.example.bind": "Приклад функції",
   "screen.shoulderdragon.module.aspectratio": "AspectRatio",
   "screen.shoulderdragon.desc.aspectratio": "Розтягує або звужує картинку світу",
-  "screen.shoulderdragon.option.aspectvalue": "Співвідношення, 133 = 4:3"
+  "screen.shoulderdragon.option.aspectvalue": "Співвідношення, 133 = 4:3",
+  "screen.shoulderdragon.module.viewmodel": "ViewModel",
+  "screen.shoulderdragon.desc.viewmodel": "Рухай руку мишкою в чаті, колесо змінює розмір",
+  "screen.shoulderdragon.option.vmx": "Ліворуч / праворуч",
+  "screen.shoulderdragon.option.vmy": "Вниз / вгору",
+  "screen.shoulderdragon.option.vmscale": "Розмір, %",
+  "screen.shoulderdragon.option.vmreset": "Скинути",
+  "screen.shoulderdragon.viewmodel.hint": "тягни руку мишкою, колесо змінює розмір"
 }

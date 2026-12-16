@@ -47,6 +47,7 @@ public final class ChatDrag {
                 }
             }
         }
+        ViewModel.update(context, mx, my, down && !wasDown, down, dragging != null || HudMenu.isOpen());
         wasDown = down;
         if (!down) drop();
 

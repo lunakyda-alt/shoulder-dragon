@@ -90,6 +90,8 @@ public class DragonConfig {
     public boolean voice = true;
     public boolean autoSprint = false;
     public boolean aspectRatio = false;
+    public boolean viewModel = false;
+    public int vmX = 0, vmY = 0, vmScale = 100;
     public int aspectValue = 133;
     public boolean noRender = false;
     public boolean nrFire = true, nrWater = true, nrWall = true, nrHurt = true, nrExplosion = true, nrSmoke = true;

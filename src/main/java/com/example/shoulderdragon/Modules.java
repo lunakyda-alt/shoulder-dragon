@@ -108,6 +108,15 @@ public final class Modules {
                 flag("nrsmoke", () -> c.nrSmoke, v -> c.nrSmoke = v));
         add(m, "aspectratio", SCREEN, () -> c.aspectRatio, v -> c.aspectRatio = v,
                 slider("aspectvalue", 50, 300, () -> c.aspectValue, v -> c.aspectValue = v));
+        add(m, "viewmodel", SCREEN, () -> c.viewModel, v -> c.viewModel = v,
+                slider("vmx", -150, 150, () -> c.vmX, v -> c.vmX = v),
+                slider("vmy", -150, 150, () -> c.vmY, v -> c.vmY = v),
+                slider("vmscale", 20, 300, () -> c.vmScale, v -> c.vmScale = v),
+                button("vmreset", () -> "0", () -> {
+                    c.vmX = 0;
+                    c.vmY = 0;
+                    c.vmScale = 100;
+                }));
         add(m, "autosprint", OTHER, () -> c.autoSprint, v -> c.autoSprint = v);
 
         add(m, "ambience", WORLD, () -> c.ambience, v -> c.ambience = v,

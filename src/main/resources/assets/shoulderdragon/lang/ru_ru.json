@@ -327,5 +327,12 @@
   "screen.shoulderdragon.hud.example.bind": "Пример функции",
   "screen.shoulderdragon.module.aspectratio": "AspectRatio",
   "screen.shoulderdragon.desc.aspectratio": "Растягивает или сужает картинку мира",
-  "screen.shoulderdragon.option.aspectvalue": "Соотношение, 133 = 4:3"
+  "screen.shoulderdragon.option.aspectvalue": "Соотношение, 133 = 4:3",
+  "screen.shoulderdragon.module.viewmodel": "ViewModel",
+  "screen.shoulderdragon.desc.viewmodel": "Двигай руку мышкой в чате, колесо меняет размер",
+  "screen.shoulderdragon.option.vmx": "Влево / вправо",
+  "screen.shoulderdragon.option.vmy": "Вниз / вверх",
+  "screen.shoulderdragon.option.vmscale": "Размер, %",
+  "screen.shoulderdragon.option.vmreset": "Сбросить",
+  "screen.shoulderdragon.viewmodel.hint": "тяни руку мышкой, колесо меняет размер"
 }
